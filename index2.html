@@ -1,0 +1,2306 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" style="--bar-w: 112px;"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>另一个天堂 (Another Heaven) — Live Band Rehearsal Cue Sheet</title>
+<style>
+:root, [data-theme="light"] {
+--bg: #f8fafc;
+--surface: #ffffff;
+--surface-alt: #f1f5f9;
+--border: #cbd5e1;
+--border-strong: #94a3b8;
+--text: #0f172a;
+--text-muted: #475569;
+--accent: #0284c7;
+--playhead: #e11d48;
+--chord-bg: #e0f2fe;
+--chord-text: #0369a1;
+--chord-border: #7dd3fc;
+--beat-idle: #e2e8f0;
+--beat-idle-text: #64748b;
+--bar-w: 112px;
+--label-w: 155px;
+--row-h: 28px;
+}
+
+[data-theme="dark"] {
+--bg: #0b1120;
+--surface: #111827;
+--surface-alt: #1e293b;
+--border: #334155;
+--border-strong: #475569;
+--text: #f8fafc;
+--text-muted: #94a3b8;
+--accent: #38bdf8;
+--playhead: #fb7185;
+--chord-bg: #1e3a8a;
+--chord-text: #93c5fd;
+--chord-border: #3b82f6;
+--beat-idle: #1e293b;
+--beat-idle-text: #64748b;
+}
+
+* {
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+-webkit-tap-highlight-color: transparent;
+}
+
+body {
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+background: var(--bg);
+color: var(--text);
+display: flex;
+flex-direction: column;
+height: 100dvh;
+overflow: hidden;
+transition: background 0.2s ease, color 0.2s ease;
+}
+
+/* Top Control Bar */
+header {
+background: var(--surface);
+border-bottom: 2px solid var(--border);
+padding: 6px 12px;
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+justify-content: space-between;
+gap: 6px;
+z-index: 30;
+box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.song-meta {
+display: flex;
+align-items: center;
+gap: 6px;
+flex-wrap: wrap;
+}
+
+.song-title-input {
+background: var(--surface-alt);
+border: 1.5px solid var(--border);
+color: var(--text);
+font-weight: 800;
+font-size: 14px;
+padding: 5px 8px;
+border-radius: 8px;
+width: 205px;
+}
+
+.control-pill {
+display: flex;
+align-items: center;
+gap: 4px;
+background: var(--surface-alt);
+border: 1.5px solid var(--border);
+padding: 3px 8px;
+border-radius: 8px;
+font-size: 12px;
+font-weight: 800;
+color: var(--text-muted);
+}
+
+.control-pill input, .control-pill select {
+background: transparent;
+border: none;
+color: var(--text);
+font-weight: 800;
+font-size: 13px;
+outline: none;
+}
+
+.control-pill input[type="number"] {
+width: 42px;
+text-align: center;
+}
+
+/* Visual 4-Beat Metronome + Bar Counter */
+.metronome-cluster {
+display: flex;
+align-items: center;
+gap: 8px;
+background: #0f172a;
+color: #f8fafc;
+padding: 4px 10px;
+border-radius: 9px;
+border: 1.5px solid #334155;
+}
+
+.live-readout {
+font-variant-numeric: tabular-nums;
+color: #38bdf8;
+font-size: 14px;
+font-weight: 900;
+min-width: 78px;
+letter-spacing: 0.02em;
+}
+
+.beat-dots {
+display: flex;
+align-items: center;
+gap: 5px;
+}
+
+.beat-dot {
+width: 22px;
+height: 22px;
+border-radius: 50%;
+background: #1e293b;
+color: #64748b;
+font-size: 11px;
+font-weight: 900;
+display: flex;
+align-items: center;
+justify-content: center;
+transition: transform 0.06s ease, background 0.06s ease, box-shadow 0.06s ease;
+}
+
+.beat-dot.active-downbeat {
+background: #f43f5e;
+color: #ffffff;
+transform: scale(1.22);
+box-shadow: 0 0 12px #f43f5e;
+}
+
+.beat-dot.active-beat {
+background: #10b981;
+color: #ffffff;
+transform: scale(1.15);
+box-shadow: 0 0 10px #10b981;
+}
+
+/* Live Chord Teleprompter Pill */
+.live-chord-box {
+display: flex;
+align-items: center;
+gap: 6px;
+background: var(--chord-bg);
+border: 1.5px solid var(--chord-border);
+padding: 3px 9px;
+border-radius: 8px;
+}
+
+.now-chord {
+font-size: 15px;
+font-weight: 900;
+color: var(--chord-text);
+min-width: 48px;
+text-align: center;
+}
+
+.next-chord {
+font-size: 11px;
+font-weight: 700;
+color: var(--text-muted);
+}
+
+.transport-btns {
+display: flex;
+align-items: center;
+gap: 5px;
+flex-wrap: wrap;
+}
+
+button {
+border: 1.5px solid transparent;
+border-radius: 8px;
+padding: 5px 9px;
+font-size: 12px;
+font-weight: 800;
+cursor: pointer;
+display: inline-flex;
+align-items: center;
+gap: 4px;
+transition: transform 0.08s ease, background 0.15s ease;
+}
+
+button:active { transform: scale(0.96); }
+
+.btn-play { background: #16a34a; color: #ffffff; }
+.btn-play.playing { background: #d97706; color: #ffffff; }
+
+.btn-neutral {
+background: var(--surface-alt);
+color: var(--text);
+border-color: var(--border);
+}
+.btn-neutral:hover { filter: brightness(0.95); }
+
+.btn-toggle.active {
+background: #0284c7;
+color: #ffffff;
+border-color: #0284c7;
+}
+
+.btn-wake.active {
+background: #7c3aed;
+color: #ffffff;
+border-color: #7c3aed;
+}
+
+.btn-lock.active {
+background: #dc2626;
+color: #ffffff;
+border-color: #dc2626;
+}
+
+.btn-edit { background: #2563eb; color: #ffffff; }
+
+/* Floating Drag Tooltip */
+.drag-tooltip {
+position: fixed;
+background: #0f172a;
+color: #38bdf8;
+border: 1.5px solid #38bdf8;
+padding: 4px 10px;
+border-radius: 7px;
+font-size: 12px;
+font-weight: 900;
+pointer-events: none;
+z-index: 100;
+display: none;
+box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+font-variant-numeric: tabular-nums;
+}
+
+/* Main Container */
+main {
+flex: 1;
+display: flex;
+flex-direction: column;
+overflow: hidden;
+position: relative;
+}
+
+/* Count-in Overlay */
+.countin-overlay {
+position: fixed;
+inset: 0;
+background: rgba(15, 23, 42, 0.78);
+display: none;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+z-index: 60;
+color: #ffffff;
+pointer-events: none;
+}
+
+.countin-overlay.show { display: flex; }
+
+.countin-num {
+font-size: 110px;
+font-weight: 900;
+line-height: 1;
+color: #38bdf8;
+text-shadow: 0 0 30px rgba(56, 189, 248, 0.7);
+}
+
+.countin-label {
+font-size: 18px;
+font-weight: 800;
+letter-spacing: 0.1em;
+text-transform: uppercase;
+margin-top: 10px;
+color: #e2e8f0;
+}
+
+/* Timeline Area */
+.timeline-wrapper {
+position: relative;
+display: flex;
+background: var(--surface);
+border-bottom: 2px solid var(--border-strong);
+flex-shrink: 0;
+user-select: none;
+}
+
+body.hide-timeline .timeline-wrapper {
+display: none !important;
+}
+
+.track-headers {
+width: var(--label-w);
+flex-shrink: 0;
+background: var(--surface-alt);
+border-right: 2px solid var(--border-strong);
+z-index: 20;
+}
+
+.corner-spacer {
+height: 54px;
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 11px;
+font-weight: 900;
+text-transform: uppercase;
+letter-spacing: 0.05em;
+color: var(--text-muted);
+border-bottom: 1.5px solid var(--border);
+background: var(--surface-alt);
+}
+
+.chord-row-header {
+height: 28px;
+padding: 0 10px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+font-size: 11px;
+font-weight: 900;
+color: var(--chord-text);
+background: var(--chord-bg);
+border-bottom: 1.5px solid var(--chord-border);
+}
+
+.track-label {
+height: var(--row-h);
+padding: 0 10px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 6px;
+font-size: 12px;
+font-weight: 800;
+color: var(--text);
+border-bottom: 1px solid var(--border);
+white-space: nowrap;
+overflow: hidden;
+transition: opacity 0.2s ease;
+}
+
+.track-label.dimmed { opacity: 0.32; }
+
+.track-name-wrap {
+display: flex;
+align-items: center;
+gap: 7px;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+
+.track-dot {
+width: 10px;
+height: 10px;
+border-radius: 3px;
+flex-shrink: 0;
+border: 1px solid rgba(0,0,0,0.2);
+}
+
+.countdown-badge {
+font-size: 9px;
+font-weight: 900;
+background: #f43f5e;
+color: #ffffff;
+padding: 1px 4px;
+border-radius: 4px;
+animation: pulseBadge 0.8s infinite alternate;
+}
+
+@keyframes pulseBadge {
+from { opacity: 0.75; }
+to { opacity: 1; }
+}
+
+.timeline-scroll {
+flex: 1;
+overflow-x: auto;
+overflow-y: hidden;
+position: relative;
+}
+
+.timeline-canvas {
+position: relative;
+min-width: max-content;
+}
+
+/* Colored Song Section Blocks */
+.sections-row {
+position: relative;
+height: 26px;
+border-bottom: 1px solid var(--border);
+background: var(--surface-alt);
+}
+
+.section-block {
+position: absolute;
+top: 2px;
+bottom: 2px;
+border-radius: 5px;
+padding: 0 8px;
+display: flex;
+align-items: center;
+font-size: 10px;
+font-weight: 900;
+letter-spacing: 0.04em;
+text-transform: uppercase;
+color: #ffffff;
+text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+overflow: hidden;
+white-space: nowrap;
+cursor: pointer;
+}
+
+/* Bar Ruler with 4 Sub-Counts */
+.bars-ruler {
+display: flex;
+height: 28px;
+border-bottom: 1.5px solid var(--border-strong);
+background: var(--surface-alt);
+}
+
+.bar-tick {
+width: var(--bar-w);
+flex-shrink: 0;
+border-right: 1.5px solid var(--border-strong);
+display: flex;
+flex-direction: column;
+justify-content: space-between;
+padding: 1px 0;
+cursor: pointer;
+}
+
+.bar-tick:hover { background: rgba(2, 132, 199, 0.14); }
+
+.bar-num-top {
+padding-left: 6px;
+font-size: 11px;
+font-weight: 900;
+color: var(--text);
+line-height: 1;
+}
+
+.bar-sub-counts {
+display: grid;
+grid-template-columns: repeat(4, 1fr);
+font-size: 9px;
+font-weight: 800;
+color: var(--text-muted);
+text-align: center;
+line-height: 1;
+}
+
+/* Chords Track Row */
+.chords-row {
+position: relative;
+height: 28px;
+border-bottom: 1.5px solid var(--chord-border);
+background-color: var(--surface);
+background-image:
+linear-gradient(to right, var(--border-strong) 1.5px, transparent 1.5px),
+linear-gradient(to right, var(--border) 1px, transparent 1px);
+background-size: var(--bar-w) 100%, calc(var(--bar-w) / 4) 100%;
+}
+
+.chord-block {
+position: absolute;
+top: 2px;
+bottom: 2px;
+border-radius: 4px;
+padding: 0 7px 0 5px;
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 11px;
+font-weight: 900;
+background: var(--chord-bg);
+color: var(--chord-text);
+border: 1px solid var(--chord-border);
+overflow: hidden;
+white-space: nowrap;
+cursor: grab;
+touch-action: none;
+}
+
+.chord-block:active { cursor: grabbing; }
+
+.chord-block.pause-block {
+background: #fef2f2;
+color: #dc2626;
+border-color: #f87171;
+}
+
+/* 4-Count Subdivided Instrument Rows */
+.instrument-row {
+position: relative;
+height: var(--row-h);
+border-bottom: 1px solid var(--border);
+background-color: var(--surface);
+background-image:
+linear-gradient(to right, var(--border-strong) 1.5px, transparent 1.5px),
+linear-gradient(to right, var(--border) 1px, transparent 1px);
+background-size: var(--bar-w) 100%, calc(var(--bar-w) / 4) 100%;
+transition: opacity 0.2s ease;
+}
+
+.instrument-row.dimmed { opacity: 0.28; }
+
+.cue-box {
+position: absolute;
+top: 2px;
+bottom: 2px;
+border-radius: 5px;
+padding: 0 10px 0 7px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 5px;
+font-size: 11px;
+font-weight: 800;
+color: #0f172a;
+border: 1px solid rgba(15, 23, 42, 0.25);
+box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+overflow: hidden;
+white-space: nowrap;
+cursor: grab;
+touch-action: none;
+}
+
+.cue-box:active { cursor: grabbing; }
+.cue-box:hover { filter: brightness(0.95); }
+
+body.drag-locked .cue-box,
+body.drag-locked .chord-block {
+cursor: pointer;
+}
+
+/* Right Resize Handle on Blocks */
+.resize-handle {
+position: absolute;
+top: 0;
+right: 0;
+bottom: 0;
+width: 8px;
+cursor: ew-resize;
+background: rgba(15, 23, 42, 0.18);
+border-left: 1px solid rgba(255, 255, 255, 0.55);
+opacity: 0;
+transition: opacity 0.15s ease;
+}
+
+.cue-box:hover .resize-handle,
+.chord-block:hover .resize-handle {
+opacity: 1;
+}
+
+body.drag-locked .resize-handle {
+display: none;
+}
+
+.is-dragging {
+opacity: 0.9;
+z-index: 40;
+box-shadow: 0 6px 18px rgba(2, 132, 199, 0.45) !important;
+outline: 2px solid #0284c7;
+}
+
+.cue-tag {
+font-size: 9px;
+font-weight: 900;
+background: rgba(15, 23, 42, 0.16);
+padding: 1px 4px;
+border-radius: 3px;
+text-transform: uppercase;
+}
+
+/* Playhead */
+.playhead {
+position: absolute;
+top: 0;
+bottom: 0;
+width: 3.5px;
+background: var(--playhead);
+box-shadow: 0 0 8px rgba(225, 29, 72, 0.65);
+z-index: 25;
+pointer-events: none;
+left: 0px;
+}
+
+.playhead::before {
+content: "";
+position: absolute;
+top: 0;
+left: -6px;
+border-left: 7.5px solid transparent;
+border-right: 7.5px solid transparent;
+border-top: 10px solid var(--playhead);
+}
+
+/* Bottom Synced Lyrics + Drag-and-Drop Reorder + 5 Practice Colors */
+.lyrics-panel {
+flex: 1;
+display: flex;
+flex-direction: column;
+background: var(--bg);
+overflow: hidden;
+min-height: 220px;
+}
+
+.lyrics-header {
+padding: 6px 14px;
+background: var(--surface-alt);
+border-bottom: 1.5px solid var(--border);
+display: flex;
+align-items: center;
+justify-content: space-between;
+font-size: 12px;
+font-weight: 800;
+color: var(--text-muted);
+text-transform: uppercase;
+letter-spacing: 0.04em;
+flex-shrink: 0;
+}
+
+.lyrics-scroll {
+flex: 1;
+overflow-y: auto;
+padding: 12px 14px 70px 14px;
+scroll-behavior: auto;
+text-align: center;
+}
+
+.lyric-line {
+position: relative;
+max-width: 900px;
+margin: 0 auto 10px auto;
+padding: 12px 18px;
+border-radius: 12px;
+border: 2px solid var(--border);
+transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+cursor: grab;
+opacity: 0.88;
+}
+
+.lyric-line:active {
+cursor: grabbing;
+}
+
+body.drag-locked .lyric-line {
+cursor: pointer;
+}
+
+.lyric-line:hover {
+opacity: 1;
+transform: translateY(-1px);
+}
+
+.lyric-line.lyric-dragging {
+opacity: 0.45;
+transform: scale(0.98);
+}
+
+.lyric-line.drag-over-top {
+border-top: 4px solid #0284c7 !important;
+padding-top: 14px;
+}
+
+.lyric-line.drag-over-bottom {
+border-bottom: 4px solid #0284c7 !important;
+padding-bottom: 14px;
+}
+
+.lyric-drag-handle {
+display: inline-flex;
+align-items: center;
+gap: 2px;
+background: rgba(15, 23, 42, 0.12);
+color: inherit;
+padding: 2px 6px;
+border-radius: 5px;
+font-size: 11px;
+font-weight: 900;
+cursor: grab;
+}
+
+body.drag-locked .lyric-drag-handle {
+display: none;
+}
+
+/* 5 Easy-to-See Practice Colors (Pink, Blue, Green, Amber, Purple) */
+[data-theme="light"] .lyric-pink {
+background: #fdf2f8;
+border-color: #f472b6;
+}
+[data-theme="light"] .lyric-pink .lyric-main { color: #9d174d; }
+[data-theme="light"] .lyric-pink .lyric-sub { color: #be185d; }
+
+[data-theme="light"] .lyric-blue {
+background: #eff6ff;
+border-color: #60a5fa;
+}
+[data-theme="light"] .lyric-blue .lyric-main { color: #1e3a8a; }
+[data-theme="light"] .lyric-blue .lyric-sub { color: #1d4ed8; }
+
+[data-theme="light"] .lyric-green {
+background: #ecfdf5;
+border-color: #34d399;
+}
+[data-theme="light"] .lyric-green .lyric-main { color: #065f46; }
+[data-theme="light"] .lyric-green .lyric-sub { color: #047857; }
+
+[data-theme="light"] .lyric-amber {
+background: #fffbeb;
+border-color: #fbbf24;
+}
+[data-theme="light"] .lyric-amber .lyric-main { color: #92400e; }
+[data-theme="light"] .lyric-amber .lyric-sub { color: #b45309; }
+
+[data-theme="light"] .lyric-purple {
+background: #f5f3ff;
+border-color: #a78bfa;
+}
+[data-theme="light"] .lyric-purple .lyric-main { color: #5b21b6; }
+[data-theme="light"] .lyric-purple .lyric-sub { color: #6d28d9; }
+
+/* Dark Mode High-Contrast Variants for the Same 5 Colors */
+[data-theme="dark"] .lyric-pink {
+background: #3b0d24;
+border-color: #f472b6;
+}
+[data-theme="dark"] .lyric-pink .lyric-main { color: #fbcfe8; }
+[data-theme="dark"] .lyric-pink .lyric-sub { color: #f9a8d4; }
+
+[data-theme="dark"] .lyric-blue {
+background: #0f2544;
+border-color: #60a5fa;
+}
+[data-theme="dark"] .lyric-blue .lyric-main { color: #dbeafe; }
+[data-theme="dark"] .lyric-blue .lyric-sub { color: #93c5fd; }
+
+[data-theme="dark"] .lyric-green {
+background: #063326;
+border-color: #34d399;
+}
+[data-theme="dark"] .lyric-green .lyric-main { color: #d1fae5; }
+[data-theme="dark"] .lyric-green .lyric-sub { color: #6ee7b7; }
+
+[data-theme="dark"] .lyric-amber {
+background: #3b2306;
+border-color: #fbbf24;
+}
+[data-theme="dark"] .lyric-amber .lyric-main { color: #fef3c7; }
+[data-theme="dark"] .lyric-amber .lyric-sub { color: #fcd34d; }
+
+[data-theme="dark"] .lyric-purple {
+background: #281447;
+border-color: #a78bfa;
+}
+[data-theme="dark"] .lyric-purple .lyric-main { color: #ede9fe; }
+[data-theme="dark"] .lyric-purple .lyric-sub { color: #c4b5fd; }
+
+/* Active Current Playing Lyric Highlight */
+.lyric-line.active {
+opacity: 1;
+border-width: 3.5px;
+transform: scale(1.015);
+box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.35), 0 8px 20px rgba(0, 0, 0, 0.18);
+}
+
+.lyric-meta {
+display: flex;
+align-items: center;
+justify-content: center;
+flex-wrap: wrap;
+gap: 7px;
+margin-bottom: 5px;
+font-size: 11px;
+font-weight: 900;
+text-transform: uppercase;
+}
+
+.lyric-bar-badge {
+background: #0f172a;
+color: #ffffff;
+padding: 2px 8px;
+border-radius: 5px;
+}
+
+.lyric-cue-badge {
+padding: 2px 9px;
+border-radius: 5px;
+color: #ffffff;
+}
+
+.lyric-chords-inline {
+display: flex;
+align-items: center;
+justify-content: center;
+flex-wrap: wrap;
+gap: 7px;
+margin-bottom: 5px;
+}
+
+.inline-chord-pill {
+background: var(--chord-bg);
+color: var(--chord-text);
+border: 1px solid var(--chord-border);
+padding: 2px 8px;
+border-radius: 6px;
+font-size: 13px;
+font-weight: 900;
+}
+
+.lyric-main {
+font-size: 24px;
+font-weight: 900;
+line-height: 1.4;
+}
+
+.lyric-sub {
+font-size: 14.5px;
+font-weight: 700;
+margin-top: 4px;
+}
+
+body.hide-chords .chords-row,
+body.hide-chords .chord-row-header,
+body.hide-chords .lyric-chords-inline,
+body.hide-chords .live-chord-box {
+display: none !important;
+}
+
+body.hide-pinyin .lyric-sub {
+display: none !important;
+}
+
+/* Expanded Modal Form & JSON Editor */
+.modal-backdrop {
+position: fixed;
+inset: 0;
+background: rgba(15, 23, 42, 0.72);
+display: none;
+align-items: center;
+justify-content: center;
+z-index: 70;
+padding: 12px;
+}
+
+.modal-backdrop.open { display: flex; }
+
+.modal {
+background: var(--surface);
+color: var(--text);
+border: 2px solid var(--border);
+border-radius: 14px;
+width: 96vw;
+max-width: 1200px;
+max-height: 92dvh;
+display: flex;
+flex-direction: column;
+overflow: hidden;
+box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
+}
+
+.modal-header {
+padding: 12px 16px;
+background: var(--surface-alt);
+border-bottom: 1.5px solid var(--border);
+display: flex;
+align-items: center;
+justify-content: space-between;
+font-size: 15px;
+}
+
+.modal-tabs {
+display: flex;
+gap: 6px;
+padding: 10px 16px 0 16px;
+background: var(--surface-alt);
+border-bottom: 1.5px solid var(--border);
+flex-wrap: wrap;
+}
+
+.tab-btn {
+padding: 7px 12px;
+border-radius: 8px 8px 0 0;
+background: transparent;
+color: var(--text-muted);
+border: 1.5px solid transparent;
+border-bottom: none;
+}
+
+.tab-btn.active {
+background: var(--surface);
+color: var(--text);
+border-color: var(--border);
+}
+
+.modal-body {
+padding: 14px 16px;
+overflow-y: auto;
+flex: 1;
+display: flex;
+flex-direction: column;
+gap: 10px;
+font-size: 13px;
+}
+
+.editor-table {
+width: 100%;
+border-collapse: collapse;
+table-layout: fixed;
+}
+
+.editor-table th {
+text-align: left;
+padding: 6px;
+font-size: 11px;
+text-transform: uppercase;
+color: var(--text-muted);
+border-bottom: 1.5px solid var(--border);
+}
+
+.editor-table td {
+padding: 6px 5px;
+border-bottom: 1px solid var(--border);
+vertical-align: top;
+}
+
+.editor-table input,
+.editor-table select,
+.editor-table textarea.lyric-cell-textarea {
+width: 100%;
+padding: 6px 8px;
+border-radius: 6px;
+border: 1px solid var(--border-strong);
+background: var(--bg);
+color: var(--text);
+font-family: inherit;
+font-size: 13px;
+font-weight: 700;
+}
+
+.editor-table textarea.lyric-cell-textarea {
+min-height: 64px;
+height: auto;
+line-height: 1.4;
+white-space: pre-wrap;
+word-break: break-word;
+resize: vertical;
+}
+
+.modal-body > textarea#jsonRawArea {
+width: 100%;
+height: 360px;
+background: var(--bg);
+color: var(--text);
+border: 1.5px solid var(--border-strong);
+border-radius: 8px;
+padding: 10px;
+font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+font-size: 12px;
+line-height: 1.45;
+}
+
+.modal-footer {
+padding: 10px 16px;
+background: var(--surface-alt);
+border-top: 1.5px solid var(--border);
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 8px;
+flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+:root {
+--label-w: 115px;
+--bar-w: 84px;
+--row-h: 26px;
+}
+.song-title-input { width: 165px; font-size: 13px; }
+.lyric-main { font-size: 20px; }
+.editor-table { table-layout: auto; }
+}
+</style>
+</head>
+<body class="drag-locked">
+
+<div class="drag-tooltip" id="dragTooltip" style="display: none;">Bar 1 → 5</div>
+
+<div class="countin-overlay" id="countinOverlay">
+<div class="countin-num" id="countinNum">1</div>
+<div class="countin-label">Visual Count-In (4 Beats)</div>
+</div>
+
+<header>
+<div class="song-meta">
+<input type="text" id="songTitle" class="song-title-input" value="另一个天堂 (Another Heaven)" aria-label="Song Title">
+<div class="control-pill">
+<span>BPM</span>
+<input type="number" id="bpmInput" value="71" min="30" max="240">
+<button class="btn-neutral" id="tapBpmBtn" style="padding:2px 6px; font-size:11px;">Tap</button>
+</div>
+
+<!-- 4-Dot Visual Metronome & Bar Counter -->
+<div class="metronome-cluster" title="Visual 4-Beat Metronome (Silent — No Mic Bleed)">
+<div class="live-readout" id="liveReadout">Bar 1 . 1</div>
+<div class="beat-dots" id="beatDots">
+<div class="beat-dot" id="bDot1">1</div>
+<div class="beat-dot" id="bDot2">2</div>
+<div class="beat-dot" id="bDot3">3</div>
+<div class="beat-dot" id="bDot4">4</div>
+</div>
+</div>
+
+<!-- Live Current & Next Chord Teleprompter -->
+<div class="live-chord-box">
+<span style="font-size:10px; font-weight:800; color:var(--text-muted);">CHORD</span>
+<span class="now-chord" id="nowChordDisplay">Db</span>
+<span class="next-chord" id="nextChordDisplay">→ Ab/C</span>
+</div>
+</div>
+
+<div class="transport-btns">
+<button class="btn-play" id="playBtn">▶ Play</button>
+<button class="btn-neutral" id="resetBtn">■ Reset</button>
+<button class="btn-neutral" id="setStartBtn" title="Set current bar as Reset bookmark">📍 Start: Bar 1</button>
+<button class="btn-neutral btn-toggle" id="loopBtn">🔁 Loop: OFF</button>
+<button class="btn-neutral btn-toggle" id="countInBtn">⏱️ Count-In: OFF</button>
+
+<div class="control-pill">
+<span>Focus</span>
+<select id="focusTrackSelect">
+<option value="ALL">All 7 Tracks</option>
+<option value="Singers">Singers</option>
+<option value="Violin">Violin</option>
+<option value="Electric Guitar">Electric Guitar</option>
+<option value="Acoustic Guitar">Acoustic Guitar</option>
+<option value="Piano">Piano</option>
+<option value="Bass">Bass</option>
+<option value="Drums">Drums</option>
+</select>
+</div>
+
+<div class="control-pill">
+<span>Key</span>
+<button class="btn-neutral" id="transDownBtn" style="padding:1px 5px;">−1</button>
+<span id="transposeVal" style="color:var(--text); min-width:20px; text-align:center;">0</span>
+<button class="btn-neutral" id="transUpBtn" style="padding:1px 5px;">+1</button>
+</div>
+
+<button class="btn-neutral btn-toggle active" id="chordsToggleBtn">🎸 Chords: ON</button>
+<button class="btn-neutral btn-toggle active" id="pinyinToggleBtn">🔤 Pinyin: ON</button>
+<button class="btn-neutral" id="toggleTracksBtn" title="Collapse/Expand Timeline for Large Lyrics">↕️ Hide Tracks</button>
+<button class="btn-neutral btn-lock active" id="lockDragBtn" title="Lock or Unlock dragging blocks &amp; lyric cards">🔒 Drag: LOCKED</button>
+<button class="btn-neutral" id="themeToggleBtn">🌙 Dark</button>
+<button class="btn-neutral btn-wake" id="wakeBtn">☀️ Awake: OFF</button>
+<button class="btn-neutral" id="zoomOutBtn" title="Zoom Out">−</button>
+<button class="btn-neutral" id="zoomInBtn" title="Zoom In">+</button>
+<button class="btn-edit" id="editBtn">✏️ Edit All</button>
+</div>
+</header>
+
+<main>
+<!-- Top Horizontal 4-Count Subdivided Multi-Track Timeline -->
+<section class="timeline-wrapper">
+<div class="track-headers" id="trackHeaders"></div>
+<div class="timeline-scroll" id="timelineScroll">
+<div class="timeline-canvas" id="timelineCanvas" style="width: 8624px;">
+<div class="sections-row" id="sectionsRow"></div>
+<div class="bars-ruler" id="barsRuler"></div>
+<div class="chords-row" id="chordsRow"></div>
+<div id="tracksContainer"></div>
+<div class="playhead" id="playhead" style="left: 0px;"></div>
+</div>
+</div>
+</section>
+
+<!-- Bottom Auto-Scrolling Synced Lyrics + Drag & Drop Reordering -->
+<section class="lyrics-panel">
+<div class="lyrics-header">
+<span>Drag blocks to adjust bars • Drag lyric cards up/down to reorder sequence</span>
+<span id="currentSectionBadge" style="color: rgb(2, 132, 199);">INTRO (Piano &amp; Violin) • 71 BPM</span>
+</div>
+<div class="lyrics-scroll" id="lyricsScroll"></div>
+</section>
+</main>
+
+<!-- Full Form + JSON Editor Modal -->
+<div class="modal-backdrop" id="editorModal">
+<div class="modal">
+<div class="modal-header">
+<strong>Edit All Arrangement Details — 另一个天堂 (Another Heaven)</strong>
+<button class="btn-neutral" id="closeModalBtn">✕</button>
+</div>
+<div class="modal-tabs">
+<button class="tab-btn active" data-tab="tracksTab">1. Instrument Blocks</button>
+<button class="tab-btn" data-tab="chordsTab">2. Chord Sheet</button>
+<button class="tab-btn" data-tab="lyricsTab">3. Lyrics &amp; Cues</button>
+<button class="tab-btn" data-tab="sectionsTab">4. Sections &amp; Bars</button>
+<button class="tab-btn" data-tab="jsonTab">5. Advanced JSON</button>
+</div>
+<div class="modal-body" id="modalBody"></div>
+<div class="modal-footer">
+<div style="display:flex; gap:6px; flex-wrap:wrap;">
+<button class="btn-neutral" id="restoreDefaultBtn">↺ Restore Recording Default</button>
+<button class="btn-neutral" id="sortOrderBtn" title="Sort all rows chronologically by Bar number">⇅ Sort by Bar Order</button>
+</div>
+<div style="display:flex; gap:8px;">
+<button class="btn-neutral" id="cancelEditBtn">Cancel</button>
+<button class="btn-play" id="applyEditBtn">Save &amp; Apply</button>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+const LYRIC_COLOR_PALETTE = ["blue", "pink", "green", "amber", "purple"];
+
+const DEFAULT_ANOTHER_HEAVEN = {
+title: "另一个天堂 (Another Heaven)",
+bpm: 71,
+beatsPerBar: 4,
+totalBars: 77,
+sections: [
+{ name: "INTRO (Piano & Violin)", startBar: 1, endBar: 4.75, color: "#0284c7" },
+{ name: "VERSE 1 (Singers + AG)", startBar: 4.75, endBar: 8.75, color: "#7c3aed" },
+{ name: "PRE-CHORUS 1 (Bass + Build)", startBar: 8.75, endBar: 15, color: "#d97706" },
+{ name: "CHORUS 1 (FULL BAND)", startBar: 15, endBar: 24.75, color: "#e11d48" },
+{ name: "INTERLUDE 1 (EG + Violin) ", startBar: 24.75, endBar: 28.75, color: "#0d9488" },
+{ name: "VERSE 2 (Groove)", startBar: 28.75, endBar: 32.75, color: "#7c3aed" },
+{ name: "PRE-CHORUS 2 (Build)", startBar: 32.75, endBar: 39, color: "#d97706" },
+{ name: "CHORUS 2 (FULL BAND)", startBar: 39, endBar: 47, color: "#0891b2" },
+{ name: "INTERLUDE 2 (EG + Violin)", startBar: 47, endBar: 56, color: "#e11d48" },
+{ name: "CHORUS 3 (FINAL CLIMAX)", startBar: 56, endBar: 65.75, color: "#be123c" },
+{ name: "ENDING (PAUSE BAR + RITARTANDO)", startBar: 66, endBar: 71, color: "#0284c7" }
+],
+chords: [
+{ startBar: 1.0, endBar: 1.5, chord: "Db" }, { startBar: 1.5, endBar: 2.0, chord: "Ab/C" },
+{ startBar: 2.0, endBar: 2.5, chord: "Bbm" }, { startBar: 2.5, endBar: 3.0, chord: "Db/Ab" },
+{ startBar: 3.0, endBar: 3.5, chord: "Gb" }, { startBar: 3.5, endBar: 4.0, chord: "Db/F" },
+{ startBar: 4.0, endBar: 4.5, chord: "Ebm" }, { startBar: 4.5, endBar: 5.0, chord: "Ab" },
+{ startBar: 5.0, endBar: 5.5, chord: "Db" }, { startBar: 5.5, endBar: 6.0, chord: "Gbm" },
+{ startBar: 6.0, endBar: 6.5, chord: "Db" }, { startBar: 6.5, endBar: 7.0, chord: "Ab/C" },
+{ startBar: 7.0, endBar: 7.5, chord: "Bbm" }, { startBar: 7.5, endBar: 8.0, chord: "Gb" },
+{ startBar: 8.0, endBar: 9.0, chord: "Ab" },
+{ startBar: 9.0, endBar: 9.5, chord: "Gb" }, { startBar: 9.5, endBar: 10.0, chord: "Ab" },
+{ startBar: 10.0, endBar: 10.5, chord: "Db" }, { startBar: 10.5, endBar: 11.0, chord: "Db" },
+{ startBar: 11.0, endBar: 11.5, chord: "Gb" }, { startBar: 11.5, endBar: 12.0, chord: "Ebm" },
+{ startBar: 12.0, endBar: 13.0, chord: "Ab" },
+{ startBar: 13.0, endBar: 13.5, chord: "Gb" }, { startBar: 13.5, endBar: 14.0, chord: "Db/F" },
+{ startBar: 14.0, endBar: 15.0, chord: "B" },
+{ startBar: 15.0, endBar: 15.5, chord: "Db" }, { startBar: 15.5, endBar: 16.0, chord: "Ab/C" },
+{ startBar: 16.0, endBar: 16.5, chord: "Bbm" }, { startBar: 16.5, endBar: 17.0, chord: "Fm" },
+{ startBar: 17.0, endBar: 17.5, chord: "Gb" }, { startBar: 17.5, endBar: 18.0, chord: "Db/F" },
+{ startBar: 18.0, endBar: 18.5, chord: "Ebm" }, { startBar: 18.5, endBar: 19.0, chord: "Ab" },
+{ startBar: 19.0, endBar: 19.5, chord: "Db" }, { startBar: 19.5, endBar: 20.0, chord: "Ab/C" },
+{ startBar: 20.0, endBar: 20.5, chord: "Bbm" }, { startBar: 20.5, endBar: 20.75, chord: "Abm/7" }, { startBar: 20.75, endBar: 21.0, chord: "Db" },
+{ startBar: 21.0, endBar: 21.5, chord: "Gb" }, { startBar: 21.5, endBar: 21.75, chord: "Fm" }, { startBar: 21.75, endBar: 22.0, chord: "Bbm" },
+{ startBar: 22.0, endBar: 22.25, chord: "Ebm" }, { startBar: 22.25, endBar: 22.5, chord: "Ab" }, { startBar: 22.5, endBar: 23.0, chord: "Db" },
+{ startBar: 23.0, endBar: 23.5, chord: "Gb" }, { startBar: 23.5, endBar: 23.75, chord: "Fm" }, { startBar: 23.75, endBar: 24.0, chord: "Bbm" },
+{ startBar: 24.0, endBar: 24.25, chord: "Ebm" }, { startBar: 24.25, endBar: 25.0, chord: "Ab" },
+{ startBar: 25.0, endBar: 25.5, chord: "Db" }, { startBar: 25.5, endBar: 26.0, chord: "Ab/C" },
+{ startBar: 26.0, endBar: 26.5, chord: "Bbm" }, { startBar: 26.5, endBar: 27.0, chord: "Fm" },
+{ startBar: 27.0, endBar: 27.5, chord: "Gb" }, { startBar: 27.5, endBar: 28.0, chord: "Db/F" },
+{ startBar: 28.0, endBar: 28.5, chord: "Ebm" }, { startBar: 28.5, endBar: 29.0, chord: "Ab" },
+{ startBar: 29.0, endBar: 29.5, chord: "Db" }, { startBar: 29.5, endBar: 30.0, chord: "Gbm" },
+{ startBar: 30.0, endBar: 30.5, chord: "Db" }, { startBar: 30.5, endBar: 31.0, chord: "Ab/C" },
+{ startBar: 31.0, endBar: 31.5, chord: "Bbm" }, { startBar: 31.5, endBar: 32.0, chord: "Gb" },
+{ startBar: 32.0, endBar: 33.0, chord: "Ab" },
+{ startBar: 33.0, endBar: 33.5, chord: "Gb" }, { startBar: 33.5, endBar: 34.0, chord: "Ab" },
+{ startBar: 34.0, endBar: 34.5, chord: "Db" }, { startBar: 34.5, endBar: 35.0, chord: "Bb" },
+{ startBar: 35.0, endBar: 35.5, chord: "Gb" }, { startBar: 35.5, endBar: 36.0, chord: "Ebm" },
+{ startBar: 36.0, endBar: 37.0, chord: "Ab" },
+{ startBar: 37.0, endBar: 37.5, chord: "Gb" }, { startBar: 37.5, endBar: 38.0, chord: "Db/F" },
+{ startBar: 38.0, endBar: 39.0, chord: "B" },
+{ startBar: 39.0, endBar: 39.5, chord: "Db" }, { startBar: 39.5, endBar: 40.0, chord: "Ab/C" },
+{ startBar: 40.0, endBar: 40.5, chord: "Bbm" }, { startBar: 40.5, endBar: 41.0, chord: "Fm" },
+{ startBar: 41.0, endBar: 41.5, chord: "Gb" }, { startBar: 41.5, endBar: 42.0, chord: "Db/F" },
+{ startBar: 42.0, endBar: 42.5, chord: "Ebm" }, { startBar: 42.5, endBar: 43.0, chord: "Ab" },
+{ startBar: 43.0, endBar: 43.5, chord: "Db" }, { startBar: 43.5, endBar: 44.0, chord: "Ab/C" },
+{ startBar: 44.0, endBar: 44.5, chord: "Bbm" }, { startBar: 44.5, endBar: 44.75, chord: "Abm/7" }, { startBar: 44.75, endBar: 45.0, chord: "Db" },
+{ startBar: 45.0, endBar: 45.5, chord: "Gb" }, { startBar: 45.5, endBar: 45.75, chord: "Fm" }, { startBar: 45.75, endBar: 46.0, chord: "Bbm" },
+{ startBar: 46.0, endBar: 46.25, chord: "Ebm" }, { startBar: 46.25, endBar: 46.5, chord: "Ab" }, { startBar: 46.5, endBar: 47.0, chord: "Bbm" },
+{ startBar: 47.0, endBar: 47.5, chord: "Db" }, { startBar: 47.5, endBar: 48.0, chord: "Ab/C" },
+{ startBar: 48.0, endBar: 48.5, chord: "Bbm" }, { startBar: 48.5, endBar: 49.0, chord: "Fm" },
+{ startBar: 49.0, endBar: 49.5, chord: "Gb" }, { startBar: 49.5, endBar: 50.0, chord: "Db/F" },
+{ startBar: 50.0, endBar: 50.5, chord: "Ebm" }, { startBar: 50.5, endBar: 51.0, chord: "Ab" },
+{ startBar: 51.0, endBar: 51.5, chord: "Db" }, { startBar: 51.5, endBar: 52.0, chord: "Ab/C", isPause: true },
+{ startBar: 52.0, endBar: 52.5, chord: "Bbm" }, { startBar: 52.5, endBar: 53.0, chord: "Fm" },
+{ startBar: 53.0, endBar: 53.5, chord: "Gb" }, { startBar: 53.5, endBar: 54.0, chord: "Db/F" },
+{ startBar: 54.0, endBar: 55.0, chord: "Ebm" },
+{ startBar: 55.0, endBar: 55.25, chord: "Ab" }, { startBar: 55.25, endBar: 56.0, chord: "PAUSE" },
+{ startBar: 56.0, endBar: 56.5, chord: "Db" }, { startBar: 56.5, endBar: 57.0, chord: "Ab/C" },
+{ startBar: 57.0, endBar: 57.5, chord: "Bbm" }, { startBar: 57.5, endBar: 58.0, chord: "Fm" },
+{ startBar: 58.0, endBar: 58.5, chord: "Gb" }, { startBar: 58.5, endBar: 59.0, chord: "Db/F" },
+{ startBar: 59.0, endBar: 59.5, chord: "Ebm" }, { startBar: 59.5, endBar: 60.0, chord: "Ab" },
+{ startBar: 60.0, endBar: 60.5, chord: "Db" }, { startBar: 60.5, endBar: 61.0, chord: "Ab/C" },
+{ startBar: 61.0, endBar: 61.5, chord: "Bbm" }, { startBar: 61.5, endBar: 61.75, chord: "Abm/7" }, { startBar: 61.75, endBar: 62.0, chord: "Db" },
+{ startBar: 62.0, endBar: 62.5, chord: "Gb" }, { startBar: 62.5, endBar: 62.75, chord: "Fm" }, { startBar: 62.75, endBar: 63.0, chord: "Bbm" },
+{ startBar: 63.0, endBar: 63.5, chord: "Ebm" }, { startBar: 63.5, endBar: 63.75, chord: "Ab" }, { startBar: 63.75, endBar: 64.0, chord: "Db" },
+{ startBar: 64.0, endBar: 64.5, chord: "Gb" }, { startBar: 64.5, endBar: 64.75, chord: "Fm" }, { startBar: 64.75, endBar: 65.0, chord: "Bbm" },
+{ startBar: 65.0, endBar: 65.25, chord: "Ebm" }, { startBar: 65.25, endBar: 65.75, chord: "Ab" },
+{ startBar: 66.0, endBar: 66.5, chord: "Db" }, { startBar: 66.5, endBar: 67.0, chord: "Ab/C" },
+{ startBar: 67.0, endBar: 67.5, chord: "Bbm" }, { startBar: 67.5, endBar: 68.0, chord: "Db/Ab" },
+{ startBar: 68.0, endBar: 68.5, chord: "Gb" }, { startBar: 68.5, endBar: 69.0, chord: "Db/F" },
+{ startBar: 69.0, endBar: 69.5, chord: "Ebm" }, { startBar: 69.5, endBar: 70.0, chord: "Ab" },
+{ startBar: 70.0, endBar: 71.0, chord: "Db (HOLD)" },
+{ startBar: 73.75, endBar: 74.0, chord: "Ab" }
+],
+tracks: [
+{
+name: "Singers",
+color: "#f9a8d4",
+blocks: [
+{ startBar: 4.75, endBar: 8.75, label: "Verse 1 (Male Lead In)", tag: "SOFT" },
+{ startBar: 8.75, endBar: 13, label: "Pre-Chorus 1 (Female -> Duet)", tag: "BUILD ↗" },
+{ startBar: 13, endBar: 15, label: "Duet", tag: "BUILD" },
+{ startBar: 15, endBar: 24.75, label: "Chorus 1 Duet + Pickup Line", tag: "FULL" },
+{ startBar: 24.75, endBar: 28.75, label: "Interlude 1 Vocal Harmony / Ad-Lib", tag: "" },
+{ startBar: 28.75, endBar: 32.75, label: "Verse 2 (Vocals Re-Enter)", tag: "GROOVE" },
+{ startBar: 32.75, endBar: 39, label: "Pre-Chorus 2 (Duet Build)", tag: "BUILD ↗" },
+{ startBar: 39, endBar: 47, label: "Chorus 2 Full Duet Lead", tag: "FULL" },
+{ startBar: 47, endBar: 56, label: "Interlude 2 Duet Harmony", tag: "BUILD ↗" },
+{ startBar: 56, endBar: 65.75, label: "Chorus 3 Full Duet / Chorus Peak ", tag: "CLIMAX" },
+{ startBar: 65.75, endBar: 71, label: "Outro PAUSE -> Ritardando / Ending Line", tag: "RIT." }
+]
+},
+{
+name: "Violin",
+color: "#7dd3fc",
+blocks: [
+{ startBar: 1, endBar: 4.75, label: "Intro Lead Melody with Piano", tag: "LEAD" },
+{ startBar: 8.75, endBar: 15, label: "Pre-Chorus 1 Counter-Melody", tag: "BUILD ↗" },
+{ startBar: 15, endBar: 24.75, label: "Chorus 1 Soaring Harmony", tag: "FULL" },
+{ startBar: 24.75, endBar: 28.75, label: "Interlude 1 (Call & Response Melody)", tag: "SOLO" },
+{ startBar: 28.75, endBar: 32.75, label: "Interlude 1 Soft Counter-Melody", tag: "SOFT" },
+{ startBar: 32.75, endBar: 39, label: "Pre-Chorus 2 Counter-Melody", tag: "BUILD ↗" },
+{ startBar: 39, endBar: 47, label: "Chorus 2 Soaring Harmony", tag: "FULL" },
+{ startBar: 47, endBar: 56, label: "Interlude 2 (Call & Response Melody)", tag: "SOLO" },
+{ startBar: 56, endBar: 65.75, label: "Chorus 3 High Harmony / Counter-Melody", tag: "CLIMAX" },
+{ startBar: 65.75, endBar: 71, label: "Outro PAUSE -> Ending Melody", tag: "RIT." }
+]
+},
+{
+name: "Electric Guitar",
+color: "#fdba74",
+blocks: [
+{ startBar: 8.75, endBar: 15, label: "Pre-Chorus Volume Swells", tag: "BUILD ↗" },
+{ startBar: 15, endBar: 24.75, label: "Chorus 1 Chords & Fills", tag: "FULL" },
+{ startBar: 24.75, endBar: 28.75, label: "Interlude 1 Lead Solo", tag: "SOLO" },
+{ startBar: 32.75, endBar: 39, label: "Pre-Chorus 2 Build Chords ", tag: "BUILD ↗" },
+{ startBar: 39, endBar: 47, label: "Chorus 2 Power Chords & Fills ", tag: "FULL" },
+{ startBar: 47.25, endBar: 56, label: "Interlude 2 Lead -> PAUSE", tag: "BUILD ↗" },
+{ startBar: 56, endBar: 65.75, label: "Chorus 3 Full Chords & Fills ", tag: "CLIMAX" },
+{ startBar: 65.75, endBar: 71, label: "Outro PAUSE -> Soft Chords / Fade", tag: "RIT." }
+]
+},
+{
+name: "Acoustic Guitar",
+color: "#fde047",
+blocks: [
+{ startBar: 1, endBar: 4.75, label: "Intro Soft Strum", tag: "SOFT" },
+{ startBar: 4.75, endBar: 8.75, label: "Verse 1 Soft Strum & Accomp. ", tag: "SOFT" },
+{ startBar: 8.75, endBar: 15, label: "Pre-Chorus 1 Accomp. + Build ", tag: "" },
+{ startBar: 15, endBar: 24.75, label: "Chorus 1 Steady Strum", tag: "FULL" },
+{ startBar: 24.75, endBar: 28.75, label: "Steady Rhythm Strum", tag: "GROOVE" },
+{ startBar: 28.75, endBar: 32.75, label: "Verse 2 Fingerpicking & Light Strum", tag: "SOFT" },
+{ startBar: 32.75, endBar: 39, label: "Pre-Chorus 2 Rhythm Build", tag: "BUILD ↗" },
+{ startBar: 39, endBar: 47, label: "Chorus 2 Full Rhythm Strum", tag: "FULL" },
+{ startBar: 47, endBar: 56, label: "Interlude 2 Strum -> Stop on PAUSE", tag: "BUILD ↗" },
+{ startBar: 56, endBar: 65.75, label: "Chorus 3 Full Driving Strum", tag: "CLIMAX" },
+{ startBar: 65.75, endBar: 71, label: "Outro PAUSE -> Slow Strum", tag: "RIT." }
+]
+},
+{
+name: "Piano",
+color: "#86efac",
+blocks: [
+{ startBar: 1, endBar: 4.75, label: "Intro Arpeggio", tag: "SOFT" },
+{ startBar: 4.75, endBar: 8.75, label: "Verse 1 Soft Accomp.", tag: "SOFT" },
+{ startBar: 8.75, endBar: 15, label: "Pre-Chorus 1 Soft Accomp.", tag: "WARM" },
+{ startBar: 15, endBar: 24.75, label: "Chorus 1 Block Chords", tag: "FULL" },
+{ startBar: 24.75, endBar: 28.75, label: "Interlude 1 Chord Fills", tag: "FULL" },
+{ startBar: 28.75, endBar: 32.75, label: "Verse 2 Soft Chords", tag: "SOFT" },
+{ startBar: 32.75, endBar: 39, label: "Pre-Chorus 2 Rising Chords / Arpeggios", tag: "BUILD ↗" },
+{ startBar: 39, endBar: 47, label: "Chorus 2 Full Block Chords", tag: "FULL" },
+{ startBar: 47, endBar: 56, label: "Interlude 2 Chord Swell -> PAUSE", tag: "BUILD ↗" },
+{ startBar: 56, endBar: 65.75, label: "Chorus 3 Full Block Chords / Octaves", tag: "CLIMAX" },
+{ startBar: 65.75, endBar: 71, label: "Outro PAUSE -> Ritardando & Ending Chords ", tag: "RIT." }
+]
+},
+{
+name: "Bass",
+color: "#c4b5fd",
+blocks: [
+{ startBar: 13, endBar: 15, label: "Pre-Chorus 1 Warm Whole Notes + BUILD ", tag: "BUILD" },
+{ startBar: 15, endBar: 24.75, label: "Chorus 1 Locked Groove", tag: "FULL" },
+{ startBar: 24.75, endBar: 28.75, label: "Interlude 1 Root-Fifth Groove", tag: "GROOVE" },
+{ startBar: 28.75, endBar: 32.75, label: "Verse 2 Warm Root Notes", tag: "WARM" },
+{ startBar: 32.75, endBar: 39, label: "Pre-Chorus 2 Building Groove", tag: "BUILD ↗" },
+{ startBar: 39, endBar: 47, label: "Chorus 2 Locked Groove", tag: "GROOVE" },
+{ startBar: 47, endBar: 56, label: "Interlude 2 Root Hit -> PAUSE", tag: "SOLO" },
+{ startBar: 56, endBar: 65.75, label: "Chorus 3 Locked Groove", tag: "CLIMAX" },
+{ startBar: 65.75, endBar: 71, label: "Outro PAUSE -> Slow Hold", tag: "RIT." }
+]
+},
+{
+name: "Drums",
+color: "#fca5a5",
+blocks: [
+{ startBar: 1, endBar: 4.75, label: "Intro Soft Timekeeping /  Cymbal ", tag: "SOFT" },
+{ startBar: 4.75, endBar: 8.75, label: "Verse 1 Soft Cymbal ", tag: "SOFT" },
+{ startBar: 8.75, endBar: 12, label: "Pre-Chorus 1 Soft ", tag: "" },
+{ startBar: 12, endBar: 13, label: "Soft Cymbal & Snare Build ", tag: "BUILD ↗" },
+{ startBar: 13, endBar: 15, label: "Rimshot & Tom Build ", tag: "BUILD ↗" },
+{ startBar: 15, endBar: 24.75, label: "Chorus 1 Full Groove", tag: "FULL" },
+{ startBar: 24.75, endBar: 28.75, label: "Interlude 1 Steady Beat + Fill", tag: "GROOVE" },
+{ startBar: 28.75, endBar: 32.75, label: "Verse 2 Light Groove ", tag: "GROOVE" },
+{ startBar: 32.75, endBar: 39, label: "Pre-Chorus 2 Cymbal & Snare Build", tag: "BUILD ↗" },
+{ startBar: 39, endBar: 47, label: "Chorus 2 Full Beat -> Crash Setup", tag: "FULL" },
+{ startBar: 47, endBar: 56, label: "Interlude 2 -> Crash & PAUSE -> Cue Ch.", tag: "BUILD ↗" },
+{ startBar: 56, endBar: 65.75, label: "Chorus 3 Crash In & Full Groove", tag: "CLIMAX" },
+{ startBar: 65.75, endBar: 71, label: "Outro PAUSE -> Soft Cymbal / Cutoff", tag: "RIT." }
+]
+}
+],
+lyrics: [
+{ bar: 1, cardColor: "amber", cue: "INTRO — Piano + Violin", cueColor: "#0284c7", chords: ["Db", "Ab/C", "Bbm", "Db/Ab", "Gb", "Db/F", "Ebm", "Ab"], main: "[Instrumental Intro — 4 Bars]", sub: "Piano + Violin establish in Db Major" },
+{ bar: 4.75, cardColor: "blue", cue: "VERSE 1 — Singers In (Bar 4, Beat 4)", cueColor: "#7c3aed", chords: ["Db", "Gbm", "Db", "Ab/C", "Bbm", "Gb", "Ab"], main: "你取代 前一秒我生命的空白 / 問題忽然找到答案 不用解釋也明白", sub: "nǐ qǔ dài qián yī miǎo wǒ shēng mìng de kòng bái / wèn tí hū rán zhǎo dào dá àn bù yòng jiě shì yě míng bái" },
+{ bar: 8.75, cardColor: "pink", cue: "VERSE 1B — Bass Enters Warmly", cueColor: "#7c3aed", chords: ["Db", "Gbm", "Db", "Ab/C", "Bbm", "Gb", "Ab"], main: "你的微笑是一個暗號 / 我能解讀 那多美好", sub: "nǐ de wēi xiào shì yī gè àn hào / wǒ néng jiě dú nà duō měi hǎo" },
+{ bar: 10.75, cardColor: "pink", cue: "PRE-CHORUS 1 — Drums & Violin Build", cueColor: "#d97706", chords: ["Gb", "Ab", "Db", "Gb", "Ebm", "Ab", "Gb", "Db/F", "B"], main: "夢想不大 想永遠停在這一秒", sub: "mèng xiǎng bù dà   xiǎng yǒng yuǎn tíng zài zhè yī miǎo" },
+{ bar: 13, cardColor: "blue", cue: "PRE-CHORUS 1", cueColor: "#0284c7", chords: ["Db"], main: "你為我的世界", sub: "nǐ wéi wǒ de shì jiè" },
+{ bar: 13.75, cardColor: "green", cue: "PRE-CHORUS 1", cueColor: "#0284c7", chords: ["Db"], main: "重新彩繪!!!", sub: "zhòng xīn cǎi huì" },
+{ bar: 15, cardColor: "pink", cue: "CHORUS 1 — FULL BAND IN!", cueColor: "#e11d48", chords: ["Db", "Ab/C", "Bbm", "Fm", "Gb", "Db/F", "Ebm", "Ab"], main: "是你帶我找到 另⼀個天堂 / 遠⽐想像中更美", sub: "shì nǐ dài wǒ zhǎo dào lìng yī gè tiān táng / yuǎn bǐ xiǎng xiàng zhōng gèng měi" },
+{ bar: 17, cardColor: "blue", cue: "CHORUS 1", cueColor: "#0284c7", chords: ["Db"], main: "我們懷抱裡的 這⼀個天堂 / 每⼀個夢想 有無限的快樂", sub: "wǒ mén huái bào lǐ de zhè yī gè tiān táng měi yī gè mèng xiǎng yǒu wú xiàn de kuài lè" },
+{ bar: 19, cardColor: "green", cue: "CHORUS 1 (Part 2) + Pickup Line", cueColor: "#e11d48", chords: ["Db", "Ab/C", "Bbm", "Abm7", "Db", "Gb", "Fm", "Bbm", "Ebm", "Ab"], main: "相信你是我的 另一個天堂 / 給的愛多麼純粹 / 因為你而存在 這一個天堂 / 愛是直達的路線 ", sub: "xiāng xìn nǐ shì wǒ de lìng yī gè tiān táng / gěi de ài duō me chún cuì / yīn wéi nǐ ér cún zài / zhè yī gè tiān táng / ài shì zhí dá de lù xiàn" },
+{ bar: 23, cardColor: "blue", cue: "CHORUS 1 SOFT", cueColor: "#0284c7", chords: ["Db"], main: "因為你⽽存在 這⼀個天堂 ", sub: "yīn wéi nǐ ér cún zài / zhè yī gè tiān táng" },
+{ bar: 24, cardColor: "pink", cue: "CHORUS 1 SOFT", cueColor: "#0284c7", chords: ["Db"], main: "只想陪在你身邊", sub: "zhī xiǎng péi zài nǐ shēn biān" },
+{ bar: 24.75, cardColor: "amber", cue: "INTERLUDE 1 — Electric Guitar (4 Bars)", cueColor: "#0d9488", chords: ["Db", "Ab/C", "Bbm", "Fm", "Gb", "Db/F", "Ebm", "Ab"], main: "[Electric Guitar Solo Interlude — 4 Bars]", sub: "Violin carries melody over full rhythm section" },
+{ bar: 28.75, cardColor: "blue", cue: "VERSE 2 — Groove Continues", cueColor: "#7c3aed", chords: ["Db", "Gbm", "Db", "Ab/C", "Bbm", "Gb", "Ab"], main: "我等待 下一刻再相遇的精彩 / 每天每天越來越愛 / 邏輯就這麼簡單 ~", sub: "wǒ děng dài xià yī kè zài xiāng yù de jīng cǎi / měi tiān měi tiān yuè lái yuè ài / luó jí jiù zhè me jiǎn dān" },
+{ bar: 32.75, cardColor: "pink", cue: "PRE-CHORUS 2 — Build to Interlude 2", cueColor: "#d97706", chords: ["Gb", "Ab", "Db", "Bb", "Gb", "Ebm", "Ab", "Gb", "Db/F", "B"], main: "生命轉到同一個頻道! 定位我的幸福座標 / 我多渺小 能愛著你才最重要 ~", sub: "shēng mìng zhuǎn dào tóng yī gè pín dào / dìng wèi wǒ de xìng fú zuò biāo / wǒ duō miǎo xiǎo / néng ài zhuó nǐ cái zuì zhòng yào" },
+{ bar: 37, cardColor: "green", cue: "PRE-CHORUS 2 BUILD", cueColor: "#0284c7", chords: ["Db"], main: "想把妳的明天 / 仔细翻阅 ", sub: "xiǎng bǎ ni de míng tiān / zī xì fān yuè" },
+{ bar: 39, cardColor: "pink", cue: "CHORUS 2 — FULL BAND EXPLODES IN!", cueColor: "#e11d48", chords: ["Db", "Ab/C", "Bbm", "Fm", "Gb", "Db/F", "Ebm", "Ab", "Abm7", "Db"], main: "是你帶我找到 另一個天堂 / 遠比想像中更美 ", sub: "shì nǐ dài wǒ zhǎo dào lìng yī gè tiān táng / yuǎn bǐ xiǎng xiàng zhōng gēng měi" },
+{ bar: 41, cardColor: "blue", cue: "CHORUS 2", cueColor: "#0284c7", chords: ["Db"], main: "我們懷抱裡的 這⼀個天堂 / 每⼀個夢想 有無限的快樂", sub: "wǒ mén huái bào lǐ de zhè yī gè tiān táng měi yī gè mèng xiǎng yǒu wú xiàn de kuài lè" },
+{ bar: 43, cardColor: "green", cue: "CHORUS 2 — DOUBLE FINAL CHORUS CLIMAX!", cueColor: "#be123c", chords: ["Db", "Ab/C", "Bbm", "Fm", "Gb", "Db/F", "Ebm", "Ab", "Db"], main: "相信你是我的 另一個天堂 / 給的愛多麼純粹 / 因為你而存在 這一個天堂 / 愛是直達的路線 ", sub: "xiāng xìn nǐ shì wǒ de lìng yī gè tiān táng / gěi de ài duō me chún cuì / yīn wéi nǐ ér cún zài / zhè yī gè tiān táng / ài shì zhí dá de lù xiàn" },
+{ bar: 47.25, cardColor: "amber", cue: "INTERLUDE 2 (8 Bars) -> BAR 51 [Ab] PAUSE!", cueColor: "#0891b2", chords: ["Db", "Ab/C", "Bbm", "Fm", "Gb", "Db/F", "Ebm", "Ab (PAUSE)"], main: "[Instrumental Interlude 2 — Band Stops on Bar 51 Ab Pause!]", sub: "Everyone hits Beat 1 of Bar 51 [Ab] and holds silent before Singers pick up!" },
+{ bar: 56, cardColor: "pink", cue: "CHORUS 3 ", cueColor: "#0284c7", chords: ["Db"], main: "是你帶我找到 另一個天堂 / 遠比想像中更美~", sub: "shì nǐ dài wǒ zhǎo dào lìng yī gè tiān táng / yuǎn bǐ xiǎng xiàng zhōng gēng měi" },
+{ bar: 58, cardColor: "blue", cue: "CHORUS 3", cueColor: "#0284c7", chords: ["Db"], main: "我們懷抱裡的 這⼀個天堂", sub: "wǒ mén huái bào lǐ de zhè yī gè tiān táng " },
+{ bar: 59, cardColor: "pink", cue: "CHORUS 3 ", cueColor: "#0284c7", chords: ["Db"], main: "每⼀個夢想 ", sub: "měi yī gè mèng xiǎng " },
+{ bar: 59.5, cardColor: "green", cue: "CHORUS 3 DUET", cueColor: "#0284c7", chords: ["Db"], main: "有無限的快樂", sub: "yǒu wú xiàn de kuài lè" },
+{ bar: 60, cardColor: "green", cue: "CHORUS 3 DUET", cueColor: "#0284c7", chords: ["Db"], main: "相信你是我的 另一個天堂 / 給的愛多麼純粹 / 因為你而存在 這一個天堂 / 愛是直達的路線 ", sub: "xiāng xìn nǐ shì wǒ de lìng yī gè tiān táng / gěi de ài duō me chún cuì / yīn wéi nǐ ér cún zài / zhè yī gè tiān táng / ài shì zhí dá de lù xiàn" },
+{ bar: 64, cardColor: "blue", cue: "ENDING LINE", cueColor: "#0284c7", chords: ["Db"], main: "因为你而存在 / 这一个天堂", sub: "yīn wéi nǐ ér cún zài / zhè yī gè tiān táng" },
+{ bar: 65, cardColor: "pink", cue: "ENDING LINE", cueColor: "#0284c7", chords: ["Db"], main: "我只想陪在你~ PAUSE 身边 (DUET)", sub: "wǒ zhī xiǎng péi zài nǐ  PAUSE shēn biān" }
+]
+};
+
+const NOTES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const NOTES_FLAT = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+
+function transposeSingleNote(note, steps) {
+let idx = NOTES_FLAT.indexOf(note);
+if (idx === -1) idx = NOTES_SHARP.indexOf(note);
+if (idx === -1) return note;
+const nextIdx = (idx + steps + 120) % 12;
+return NOTES_FLAT[nextIdx];
+}
+
+function transposeChordSymbol(symbol, steps) {
+if (!steps || steps === 0) return symbol;
+return symbol.replace(/\b([A-G](?:b|#)?)/g, (match, root) => transposeSingleNote(root, steps));
+}
+
+function sortArrangementData(dataObj) {
+if (Array.isArray(dataObj.sections)) {
+dataObj.sections.sort((a, b) => (a.startBar || 0) - (b.startBar || 0));
+}
+if (Array.isArray(dataObj.chords)) {
+dataObj.chords.sort((a, b) => (a.startBar || 0) - (b.startBar || 0));
+}
+if (Array.isArray(dataObj.tracks)) {
+dataObj.tracks.forEach(tr => {
+if (Array.isArray(tr.blocks)) {
+tr.blocks.sort((a, b) => (a.startBar || 0) - (b.startBar || 0));
+}
+});
+}
+if (Array.isArray(dataObj.lyrics)) {
+dataObj.lyrics.sort((a, b) => (a.bar || 0) - (b.bar || 0));
+}
+}
+
+let songData = JSON.parse(localStorage.getItem("anotherHeavenCueV4")) || JSON.parse(JSON.stringify(DEFAULT_ANOTHER_HEAVEN));
+sortArrangementData(songData);
+
+let customBarWidth = 112;
+let isPlaying = false;
+let isCountingIn = false;
+let currentBarFloat = 1.0;
+let startBookmarkBar = 1.0;
+let loopSectionEnabled = false;
+let countInEnabled = false;
+let showChords = true;
+let showPinyin = true;
+let hideTimeline = false;
+let dragLocked = true;
+let transposeSteps = 0;
+let focusTrack = "ALL";
+let lastTimestamp = null;
+let wakeLock = null;
+let activeLyricIndex = -1;
+let tapTimes = [];
+
+const dragTooltipEl = document.getElementById("dragTooltip");
+const songTitleEl = document.getElementById("songTitle");
+const bpmInputEl = document.getElementById("bpmInput");
+const tapBpmBtn = document.getElementById("tapBpmBtn");
+const liveReadoutEl = document.getElementById("liveReadout");
+const beatDotEls = [
+document.getElementById("bDot1"),
+document.getElementById("bDot2"),
+document.getElementById("bDot3"),
+document.getElementById("bDot4")
+];
+const nowChordEl = document.getElementById("nowChordDisplay");
+const nextChordEl = document.getElementById("nextChordDisplay");
+
+const playBtn = document.getElementById("playBtn");
+const resetBtn = document.getElementById("resetBtn");
+const setStartBtn = document.getElementById("setStartBtn");
+const loopBtn = document.getElementById("loopBtn");
+const countInBtn = document.getElementById("countInBtn");
+const focusTrackSelect = document.getElementById("focusTrackSelect");
+const transDownBtn = document.getElementById("transDownBtn");
+const transUpBtn = document.getElementById("transUpBtn");
+const transposeValEl = document.getElementById("transposeVal");
+const chordsToggleBtn = document.getElementById("chordsToggleBtn");
+const pinyinToggleBtn = document.getElementById("pinyinToggleBtn");
+const toggleTracksBtn = document.getElementById("toggleTracksBtn");
+const lockDragBtn = document.getElementById("lockDragBtn");
+const themeToggleBtn = document.getElementById("themeToggleBtn");
+const wakeBtn = document.getElementById("wakeBtn");
+const zoomInBtn = document.getElementById("zoomInBtn");
+const zoomOutBtn = document.getElementById("zoomOutBtn");
+const editBtn = document.getElementById("editBtn");
+
+const countinOverlay = document.getElementById("countinOverlay");
+const countinNumEl = document.getElementById("countinNum");
+const trackHeadersEl = document.getElementById("trackHeaders");
+const timelineScrollEl = document.getElementById("timelineScroll");
+const timelineCanvasEl = document.getElementById("timelineCanvas");
+const sectionsRowEl = document.getElementById("sectionsRow");
+const barsRulerEl = document.getElementById("barsRuler");
+const chordsRowEl = document.getElementById("chordsRow");
+const tracksContainerEl = document.getElementById("tracksContainer");
+const playheadEl = document.getElementById("playhead");
+const lyricsScrollEl = document.getElementById("lyricsScroll");
+const currentSectionBadgeEl = document.getElementById("currentSectionBadge");
+
+function saveToStorage() {
+localStorage.setItem("anotherHeavenCueV4", JSON.stringify(songData));
+}
+
+function formatBarBeat(barFloat) {
+const whole = Math.floor(barFloat);
+const beat = Math.round((barFloat - whole) * 4) + 1;
+return beat === 1 ? `${whole}` : `${whole}.${beat}`;
+}
+
+let activeDrag = null;
+
+function initBlockDrag(e, el, itemObj, mode) {
+if (e.button !== undefined && e.button !== 0) return;
+
+if (dragLocked) {
+jumpToBar(itemObj.startBar);
+return;
+}
+
+e.stopPropagation();
+const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+activeDrag = {
+el,
+itemObj,
+mode,
+startX: clientX,
+origStart: itemObj.startBar,
+origEnd: itemObj.endBar,
+moved: false
+};
+
+el.classList.add("is-dragging");
+dragTooltipEl.textContent = `Bar ${formatBarBeat(itemObj.startBar)} → ${formatBarBeat(itemObj.endBar)}`;
+dragTooltipEl.style.left = Math.min(window.innerWidth - 150, clientX + 12) + "px";
+dragTooltipEl.style.top = Math.max(10, clientY - 36) + "px";
+dragTooltipEl.style.display = "block";
+}
+
+function handleDragMove(e) {
+if (!activeDrag) return;
+const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+const dx = clientX - activeDrag.startX;
+
+if (Math.abs(dx) > 4) {
+activeDrag.moved = true;
+}
+if (!activeDrag.moved) return;
+
+const deltaBarsRaw = dx / customBarWidth;
+const deltaSnapped = Math.round(deltaBarsRaw * 4) / 4;
+const duration = activeDrag.origEnd - activeDrag.origStart;
+
+if (activeDrag.mode === "move") {
+let newStart = Math.max(1, Math.min(songData.totalBars + 1 - duration, activeDrag.origStart + deltaSnapped));
+let newEnd = newStart + duration;
+activeDrag.itemObj.startBar = newStart;
+activeDrag.itemObj.endBar = newEnd;
+} else if (activeDrag.mode === "resize") {
+let newEnd = Math.max(activeDrag.origStart + 0.25, Math.min(songData.totalBars + 1, activeDrag.origEnd + deltaSnapped));
+activeDrag.itemObj.endBar = newEnd;
+}
+
+const left = (activeDrag.itemObj.startBar - 1) * customBarWidth + 2;
+const width = Math.max((activeDrag.itemObj.endBar - activeDrag.itemObj.startBar) * customBarWidth - 4, 18);
+activeDrag.el.style.left = left + "px";
+activeDrag.el.style.width = width + "px";
+
+dragTooltipEl.textContent = `Bar ${formatBarBeat(activeDrag.itemObj.startBar)} → ${formatBarBeat(activeDrag.itemObj.endBar)}`;
+dragTooltipEl.style.left = Math.min(window.innerWidth - 150, clientX + 12) + "px";
+dragTooltipEl.style.top = Math.max(10, clientY - 36) + "px";
+}
+
+function handleDragEnd() {
+if (!activeDrag) return;
+const wasMoved = activeDrag.moved;
+const item = activeDrag.itemObj;
+activeDrag.el.classList.remove("is-dragging");
+dragTooltipEl.style.display = "none";
+activeDrag = null;
+
+if (wasMoved) {
+sortArrangementData(songData);
+saveToStorage();
+renderAll();
+} else {
+jumpToBar(item.startBar);
+}
+}
+
+window.addEventListener("mousemove", handleDragMove);
+window.addEventListener("mouseup", handleDragEnd);
+window.addEventListener("touchmove", handleDragMove, { passive: true });
+window.addEventListener("touchend", handleDragEnd);
+
+let draggedLyricIdx = null;
+
+function reorderLyricCards(fromIdx, toIdx) {
+if (fromIdx === null || toIdx === null || fromIdx === toIdx) return;
+const barSlots = songData.lyrics.map(l => l.bar);
+const [movedCard] = songData.lyrics.splice(fromIdx, 1);
+songData.lyrics.splice(toIdx, 0, movedCard);
+songData.lyrics.forEach((item, idx) => {
+item.bar = barSlots[idx];
+});
+saveToStorage();
+renderAll();
+}
+
+function renderAll() {
+document.documentElement.style.setProperty("--bar-w", customBarWidth + "px");
+songTitleEl.value = songData.title;
+bpmInputEl.value = songData.bpm;
+transposeValEl.textContent = transposeSteps > 0 ? `+${transposeSteps}` : `${transposeSteps}`;
+
+const barW = customBarWidth;
+timelineCanvasEl.style.width = (songData.totalBars * barW) + "px";
+
+trackHeadersEl.innerHTML = `
+<div class="corner-spacer">4-Count Grid</div>
+<div class="chord-row-header"><span>Chords</span><span>${transposeSteps === 0 ? "Db" : (transposeSteps > 0 ? "+"+transposeSteps : transposeSteps)}</span></div>
+`;
+songData.tracks.forEach((t, tIdx) => {
+const isDim = focusTrack !== "ALL" && focusTrack !== t.name;
+const div = document.createElement("div");
+div.className = "track-label" + (isDim ? " dimmed" : "");
+div.id = `track-hdr-${tIdx}`;
+div.innerHTML = `
+<span class="track-name-wrap">
+<span class="track-dot" style="background:${t.color}"></span>
+<span>${t.name}</span>
+</span>
+<span class="countdown-badge" id="cd-badge-${tIdx}" style="display:none;"></span>
+`;
+trackHeadersEl.appendChild(div);
+});
+
+sectionsRowEl.innerHTML = "";
+songData.sections.forEach(sec => {
+const left = (sec.startBar - 1) * barW;
+const width = Math.max((sec.endBar - sec.startBar) * barW - 3, 28);
+const el = document.createElement("div");
+el.className = "section-block";
+el.style.left = left + "px";
+el.style.width = width + "px";
+el.style.background = sec.color;
+el.textContent = sec.name;
+el.onclick = () => jumpToBar(sec.startBar);
+sectionsRowEl.appendChild(el);
+});
+
+barsRulerEl.innerHTML = "";
+for (let b = 1; b <= songData.totalBars; b++) {
+const tick = document.createElement("div");
+tick.className = "bar-tick";
+tick.innerHTML = `
+<div class="bar-num-top">${b}</div>
+<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
+`;
+tick.onclick = () => jumpToBar(b);
+barsRulerEl.appendChild(tick);
+}
+
+chordsRowEl.innerHTML = "";
+(songData.chords || []).forEach(ch => {
+const left = (ch.startBar - 1) * barW + 1;
+const width = Math.max((ch.endBar - ch.startBar) * barW - 2, 18);
+const box = document.createElement("div");
+box.className = "chord-block" + (ch.isPause ? " pause-block" : "");
+box.style.left = left + "px";
+box.style.width = width + "px";
+box.innerHTML = `<span>${transposeChordSymbol(ch.chord, transposeSteps)}</span><div class="resize-handle" title="Drag edge to resize"></div>`;
+
+const handle = box.querySelector(".resize-handle");
+handle.addEventListener("mousedown", e => initBlockDrag(e, box, ch, "resize"));
+handle.addEventListener("touchstart", e => initBlockDrag(e, box, ch, "resize"), { passive: true });
+
+box.addEventListener("mousedown", e => {
+if (e.target === handle) return;
+initBlockDrag(e, box, ch, "move");
+});
+box.addEventListener("touchstart", e => {
+if (e.target === handle) return;
+initBlockDrag(e, box, ch, "move");
+}, { passive: true });
+
+box.addEventListener("dblclick", e => {
+e.stopPropagation();
+const updated = prompt("Edit chord symbol:", ch.chord);
+if (updated !== null && updated.trim() !== "") {
+ch.chord = updated.trim();
+saveToStorage();
+renderAll();
+}
+});
+
+chordsRowEl.appendChild(box);
+});
+
+tracksContainerEl.innerHTML = "";
+songData.tracks.forEach(track => {
+const isDim = focusTrack !== "ALL" && focusTrack !== track.name;
+const row = document.createElement("div");
+row.className = "instrument-row" + (isDim ? " dimmed" : "");
+track.blocks.forEach(blk => {
+const left = (blk.startBar - 1) * barW + 2;
+const width = Math.max((blk.endBar - blk.startBar) * barW - 4, 24);
+const box = document.createElement("div");
+box.className = "cue-box";
+box.style.left = left + "px";
+box.style.width = width + "px";
+box.style.background = track.color;
+box.innerHTML = `<span>${blk.label}</span>${blk.tag ? `<span class="cue-tag">${blk.tag}</span>` : ""}<div class="resize-handle" title="Drag edge to resize"></div>`;
+
+const handle = box.querySelector(".resize-handle");
+handle.addEventListener("mousedown", e => initBlockDrag(e, box, blk, "resize"));
+handle.addEventListener("touchstart", e => initBlockDrag(e, box, blk, "resize"), { passive: true });
+
+box.addEventListener("mousedown", e => {
+if (e.target === handle) return;
+initBlockDrag(e, box, blk, "move");
+});
+box.addEventListener("touchstart", e => {
+if (e.target === handle) return;
+initBlockDrag(e, box, blk, "move");
+}, { passive: true });
+
+box.addEventListener("dblclick", e => {
+e.stopPropagation();
+const updatedLabel = prompt(`Edit label for ${track.name}:`, blk.label);
+if (updatedLabel !== null && updatedLabel.trim() !== "") {
+blk.label = updatedLabel.trim();
+saveToStorage();
+renderAll();
+}
+});
+
+row.appendChild(box);
+});
+tracksContainerEl.appendChild(row);
+});
+
+lyricsScrollEl.innerHTML = "";
+songData.lyrics.forEach((line, idx) => {
+const colorClass = "lyric-" + (line.cardColor || LYRIC_COLOR_PALETTE[idx % LYRIC_COLOR_PALETTE.length]);
+const card = document.createElement("div");
+card.className = `lyric-line ${colorClass}`;
+card.id = `lyric-${idx}`;
+card.draggable = !dragLocked;
+
+const barDisplay = Number.isInteger(line.bar)
+? `Bar ${line.bar}`
+: `Bar ${Math.floor(line.bar)}.${Math.round((line.bar % 1) * 4) + 1}`;
+
+const chordsHtml = (line.chords && line.chords.length)
+? `<div class="lyric-chords-inline">${line.chords.map(c => `<span class="inline-chord-pill">${transposeChordSymbol(c, transposeSteps)}</span>`).join("")}</div>`
+: "";
+
+card.innerHTML = `
+<div class="lyric-meta">
+<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
+<span class="lyric-bar-badge">${barDisplay}</span>
+${line.cue ? `<span class="lyric-cue-badge" style="background:${line.cueColor || '#0284c7'}">${line.cue}</span>` : ""}
+</div>
+${chordsHtml}
+<div class="lyric-main">${line.main}</div>
+${line.sub ? `<div class="lyric-sub">${line.sub}</div>` : ""}
+`;
+
+card.addEventListener("dragstart", e => {
+if (dragLocked) {
+e.preventDefault();
+return;
+}
+draggedLyricIdx = idx;
+card.classList.add("lyric-dragging");
+e.dataTransfer.effectAllowed = "move";
+});
+
+card.addEventListener("dragover", e => {
+if (dragLocked || draggedLyricIdx === null || draggedLyricIdx === idx) return;
+e.preventDefault();
+const rect = card.getBoundingClientRect();
+const isTopHalf = (e.clientY - rect.top) < rect.height / 2;
+card.classList.toggle("drag-over-top", isTopHalf);
+card.classList.toggle("drag-over-bottom", !isTopHalf);
+});
+
+card.addEventListener("dragleave", () => {
+card.classList.remove("drag-over-top", "drag-over-bottom");
+});
+
+card.addEventListener("drop", e => {
+e.preventDefault();
+card.classList.remove("drag-over-top", "drag-over-bottom");
+if (draggedLyricIdx !== null && draggedLyricIdx !== idx) {
+reorderLyricCards(draggedLyricIdx, idx);
+}
+draggedLyricIdx = null;
+});
+
+card.addEventListener("dragend", () => {
+card.classList.remove("lyric-dragging", "drag-over-top", "drag-over-bottom");
+draggedLyricIdx = null;
+});
+
+card.onclick = () => jumpToBar(line.bar);
+lyricsScrollEl.appendChild(card);
+});
+
+activeLyricIndex = -1;
+updateVisualPosition(false);
+}
+
+function jumpToBar(barNum) {
+currentBarFloat = Math.max(1, Math.min(songData.totalBars + 0.99, barNum));
+updateVisualPosition(true);
+}
+
+function updateVisualPosition(forceScroll) {
+const barW = customBarWidth;
+const beatsPerBar = 4;
+const xPos = (currentBarFloat - 1) * barW;
+playheadEl.style.left = xPos + "px";
+
+const wholeBar = Math.floor(currentBarFloat);
+const beatInBar = Math.floor((currentBarFloat - wholeBar) * beatsPerBar) + 1;
+liveReadoutEl.textContent = `Bar ${wholeBar} . ${beatInBar}`;
+
+beatDotEls.forEach((dot, idx) => {
+dot.classList.remove("active-downbeat", "active-beat");
+if (isPlaying && idx + 1 === beatInBar) {
+dot.classList.add(beatInBar === 1 ? "active-downbeat" : "active-beat");
+}
+});
+
+const chords = songData.chords || [];
+let curChordIdx = -1;
+for (let i = 0; i < chords.length; i++) {
+if (currentBarFloat >= chords[i].startBar && currentBarFloat < chords[i].endBar) {
+curChordIdx = i;
+break;
+}
+}
+if (curChordIdx >= 0) {
+nowChordEl.textContent = transposeChordSymbol(chords[curChordIdx].chord, transposeSteps);
+const nxt = chords[curChordIdx + 1];
+nextChordEl.textContent = nxt ? `→ ${transposeChordSymbol(nxt.chord, transposeSteps)}` : "→ END";
+}
+
+songData.tracks.forEach((track, tIdx) => {
+const badge = document.getElementById(`cd-badge-${tIdx}`);
+if (!badge) return;
+const currentlyPlaying = track.blocks.some(b => currentBarFloat >= b.startBar && currentBarFloat < b.endBar);
+if (currentlyPlaying || !isPlaying) {
+badge.style.display = "none";
+return;
+}
+const nextBlk = track.blocks.find(b => b.startBar > currentBarFloat && b.startBar - currentBarFloat <= 2.0);
+if (nextBlk) {
+const barsLeft = Math.ceil(nextBlk.startBar - currentBarFloat);
+badge.textContent = barsLeft === 1 ? "IN 1 BAR!" : "IN 2 BARS";
+badge.style.display = "inline-block";
+} else {
+badge.style.display = "none";
+}
+});
+
+if (isPlaying || forceScroll) {
+const viewW = timelineScrollEl.clientWidth;
+timelineScrollEl.scrollLeft = Math.max(0, xPos - viewW * 0.25);
+}
+
+const curSec = songData.sections.find(s => currentBarFloat >= s.startBar && currentBarFloat < s.endBar);
+if (curSec) {
+currentSectionBadgeEl.textContent = `${curSec.name} • ${bpmInputEl.value} BPM`;
+currentSectionBadgeEl.style.color = curSec.color;
+}
+
+let foundIdx = -1;
+for (let i = 0; i < songData.lyrics.length; i++) {
+if (currentBarFloat >= songData.lyrics[i].bar) {
+foundIdx = i;
+} else {
+break;
+}
+}
+
+if (foundIdx !== activeLyricIndex) {
+if (activeLyricIndex >= 0) {
+const prevEl = document.getElementById(`lyric-${activeLyricIndex}`);
+if (prevEl) prevEl.classList.remove("active");
+}
+activeLyricIndex = foundIdx;
+if (activeLyricIndex >= 0) {
+const activeEl = document.getElementById(`lyric-${activeLyricIndex}`);
+if (activeEl) {
+activeEl.classList.add("active");
+activeEl.scrollIntoView({ behavior: "auto", block: "center" });
+}
+}
+}
+}
+
+function tick(timestamp) {
+if (!isPlaying) return;
+if (!lastTimestamp) lastTimestamp = timestamp;
+const rawDtSec = (timestamp - lastTimestamp) / 1000;
+lastTimestamp = timestamp;
+const dtSec = Math.min(Math.max(rawDtSec, 0), 0.1);
+
+const prevBarFloat = currentBarFloat;
+const bpm = parseFloat(bpmInputEl.value) || 71;
+currentBarFloat += dtSec * ((bpm / 60) / 4);
+
+if (loopSectionEnabled) {
+const prevSec = songData.sections.find(s => prevBarFloat >= s.startBar && prevBarFloat < s.endBar);
+if (prevSec && currentBarFloat >= prevSec.endBar) {
+currentBarFloat = prevSec.startBar;
+updateVisualPosition(true);
+requestAnimationFrame(tick);
+return;
+}
+}
+
+if (currentBarFloat >= songData.totalBars + 1) {
+isPlaying = false;
+currentBarFloat = startBookmarkBar;
+playBtn.textContent = "▶ Play";
+playBtn.classList.remove("playing");
+updateVisualPosition(true);
+return;
+}
+
+updateVisualPosition(false);
+requestAnimationFrame(tick);
+}
+
+function startPlaybackWithOptionalCountIn() {
+if (!countInEnabled) {
+isPlaying = true;
+lastTimestamp = null;
+playBtn.textContent = "❚❚ Pause";
+playBtn.classList.add("playing");
+requestAnimationFrame(tick);
+return;
+}
+
+isCountingIn = true;
+const bpm = parseFloat(bpmInputEl.value) || 71;
+const beatMs = (60 / bpm) * 1000;
+let count = 1;
+countinNumEl.textContent = count;
+countinOverlay.classList.add("show");
+
+const timer = setInterval(() => {
+count++;
+if (count <= 4) {
+countinNumEl.textContent = count;
+} else {
+clearInterval(timer);
+countinOverlay.classList.remove("show");
+isCountingIn = false;
+isPlaying = true;
+lastTimestamp = null;
+playBtn.textContent = "❚❚ Pause";
+playBtn.classList.add("playing");
+requestAnimationFrame(tick);
+}
+}, beatMs);
+}
+
+playBtn.onclick = () => {
+if (isCountingIn) return;
+if (!isPlaying) {
+startPlaybackWithOptionalCountIn();
+} else {
+isPlaying = false;
+playBtn.textContent = "▶ Play";
+playBtn.classList.remove("playing");
+beatDotEls.forEach(d => d.classList.remove("active-downbeat", "active-beat"));
+}
+};
+
+resetBtn.onclick = () => {
+isPlaying = false;
+isCountingIn = false;
+countinOverlay.classList.remove("show");
+currentBarFloat = startBookmarkBar;
+playBtn.textContent = "▶ Play";
+playBtn.classList.remove("playing");
+beatDotEls.forEach(d => d.classList.remove("active-downbeat", "active-beat"));
+updateVisualPosition(true);
+};
+
+setStartBtn.onclick = () => {
+startBookmarkBar = Math.floor(currentBarFloat);
+setStartBtn.textContent = `📍 Start: Bar ${startBookmarkBar}`;
+};
+
+loopBtn.onclick = () => {
+loopSectionEnabled = !loopSectionEnabled;
+loopBtn.textContent = loopSectionEnabled ? "🔁 Loop: ON" : "🔁 Loop: OFF";
+loopBtn.classList.toggle("active", loopSectionEnabled);
+};
+
+countInBtn.onclick = () => {
+countInEnabled = !countInEnabled;
+countInBtn.textContent = countInEnabled ? "⏱️ Count-In: ON" : "⏱️ Count-In: OFF";
+countInBtn.classList.toggle("active", countInEnabled);
+};
+
+focusTrackSelect.onchange = () => {
+focusTrack = focusTrackSelect.value;
+renderAll();
+};
+
+transDownBtn.onclick = () => {
+transposeSteps = Math.max(-6, transposeSteps - 1);
+renderAll();
+};
+
+transUpBtn.onclick = () => {
+transposeSteps = Math.min(6, transposeSteps + 1);
+renderAll();
+};
+
+chordsToggleBtn.onclick = () => {
+showChords = !showChords;
+document.body.classList.toggle("hide-chords", !showChords);
+chordsToggleBtn.textContent = showChords ? "🎸 Chords: ON" : "🎸 Chords: OFF";
+chordsToggleBtn.classList.toggle("active", showChords);
+};
+
+pinyinToggleBtn.onclick = () => {
+showPinyin = !showPinyin;
+document.body.classList.toggle("hide-pinyin", !showPinyin);
+pinyinToggleBtn.textContent = showPinyin ? "🔤 Pinyin: ON" : "🔤 Pinyin: OFF";
+pinyinToggleBtn.classList.toggle("active", showPinyin);
+};
+
+toggleTracksBtn.onclick = () => {
+hideTimeline = !hideTimeline;
+document.body.classList.toggle("hide-timeline", hideTimeline);
+toggleTracksBtn.textContent = hideTimeline ? "↕️ Show Tracks" : "↕️ Hide Tracks";
+toggleTracksBtn.classList.toggle("active", hideTimeline);
+};
+
+lockDragBtn.onclick = () => {
+dragLocked = !dragLocked;
+document.body.classList.toggle("drag-locked", dragLocked);
+lockDragBtn.textContent = dragLocked ? "🔒 Drag: LOCKED" : "🔓 Drag: ON";
+lockDragBtn.classList.toggle("active", dragLocked);
+renderAll();
+};
+
+themeToggleBtn.onclick = () => {
+const cur = document.documentElement.getAttribute("data-theme");
+const next = cur === "dark" ? "light" : "dark";
+document.documentElement.setAttribute("data-theme", next);
+themeToggleBtn.textContent = next === "dark" ? "☀️ Light" : "🌙 Dark";
+localStorage.setItem("anotherHeavenTheme", next);
+};
+
+const savedTheme = localStorage.getItem("anotherHeavenTheme");
+if (savedTheme) {
+document.documentElement.setAttribute("data-theme", savedTheme);
+themeToggleBtn.textContent = savedTheme === "dark" ? "☀️ Light" : "🌙 Dark";
+}
+
+tapBpmBtn.onclick = () => {
+const now = performance.now();
+tapTimes.push(now);
+if (tapTimes.length > 4) tapTimes.shift();
+if (tapTimes.length >= 2) {
+const intervals = [];
+for (let i = 1; i < tapTimes.length; i++) intervals.push(tapTimes[i] - tapTimes[i - 1]);
+const avgMs = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+const calcBpm = Math.round(60000 / avgMs);
+if (calcBpm >= 40 && calcBpm <= 200) {
+bpmInputEl.value = calcBpm;
+songData.bpm = calcBpm;
+saveToStorage();
+}
+}
+};
+
+zoomInBtn.onclick = () => {
+customBarWidth = Math.min(180, customBarWidth + 16);
+renderAll();
+};
+
+zoomOutBtn.onclick = () => {
+customBarWidth = Math.max(64, customBarWidth - 16);
+renderAll();
+};
+
+wakeBtn.onclick = async () => {
+if (!wakeLock) {
+try {
+if ("wakeLock" in navigator) {
+wakeLock = await navigator.wakeLock.request("screen");
+wakeBtn.textContent = "☀️ Awake: ON";
+wakeBtn.classList.add("active");
+wakeLock.addEventListener("release", () => {
+wakeLock = null;
+wakeBtn.textContent = "☀️ Awake: OFF";
+wakeBtn.classList.remove("active");
+});
+} else {
+alert("Set Auto-Lock to Never in your iPad/Android Display Settings.");
+}
+} catch (err) {
+alert("Screen Wake Lock notice: " + err.message);
+}
+} else {
+await wakeLock.release();
+wakeLock = null;
+}
+};
+
+bpmInputEl.onchange = () => {
+songData.bpm = parseFloat(bpmInputEl.value) || 71;
+saveToStorage();
+};
+
+songTitleEl.onchange = () => {
+songData.title = songTitleEl.value;
+saveToStorage();
+};
+
+const editorModal = document.getElementById("editorModal");
+const modalBody = document.getElementById("modalBody");
+let activeTab = "tracksTab";
+let draftData = null;
+
+function renderEditorTab() {
+if (activeTab === "tracksTab") {
+let html = `<p style="color:var(--text-muted);">Edit start/end bars (use <code>.25</code>, <code>.5</code>, <code>.75</code> for beats 2, 3, 4), block labels, or add/delete blocks. All blocks auto-sort chronologically on Save.</p>`;
+draftData.tracks.forEach((tr, tIdx) => {
+html += `<div style="margin-top:8px; font-weight:900; color:var(--accent);">${tr.name}</div>
+<table class="editor-table">
+<thead><tr><th style="width:75px;">Start</th><th style="width:75px;">End</th><th>Block Label</th><th style="width:95px;">Tag</th><th style="width:45px;"></th></tr></thead>
+<tbody>`;
+tr.blocks.forEach((blk, bIdx) => {
+html += `<tr>
+<td><input type="number" step="0.25" value="${blk.startBar}" onchange="draftData.tracks[${tIdx}].blocks[${bIdx}].startBar=parseFloat(this.value)||1"></td>
+<td><input type="number" step="0.25" value="${blk.endBar}" onchange="draftData.tracks[${tIdx}].blocks[${bIdx}].endBar=parseFloat(this.value)||2"></td>
+<td><input type="text" value="${blk.label}" onchange="draftData.tracks[${tIdx}].blocks[${bIdx}].label=this.value"></td>
+<td><input type="text" value="${blk.tag || ''}" onchange="draftData.tracks[${tIdx}].blocks[${bIdx}].tag=this.value"></td>
+<td><button class="btn-neutral" style="padding:3px 7px;" onclick="draftData.tracks[${tIdx}].blocks.splice(${bIdx},1); renderEditorTab();">✕</button></td>
+</tr>`;
+});
+html += `</tbody></table>
+<button class="btn-neutral" style="margin-top:4px; font-size:11px;" onclick="draftData.tracks[${tIdx}].blocks.push({startBar:1,endBar:5,label:'New Cue',tag:''}); renderEditorTab();">+ Add ${tr.name} Block</button>`;
+});
+modalBody.innerHTML = html;
+} else if (activeTab === "chordsTab") {
+let html = `<p style="color:var(--text-muted);">Edit exact chord placements by bar &amp; beat (e.g., <code>1.0</code> = Beat 1, <code>1.5</code> = Beat 3). Auto-sorts by Start Bar on Save.</p>
+<table class="editor-table">
+<thead><tr><th style="width:85px;">Start Bar</th><th style="width:85px;">End Bar</th><th>Chord Symbol</th><th style="width:70px;">Pause?</th><th style="width:45px;"></th></tr></thead>
+<tbody>`;
+draftData.chords.forEach((ch, cIdx) => {
+html += `<tr>
+<td><input type="number" step="0.25" value="${ch.startBar}" onchange="draftData.chords[${cIdx}].startBar=parseFloat(this.value)||1"></td>
+<td><input type="number" step="0.25" value="${ch.endBar}" onchange="draftData.chords[${cIdx}].endBar=parseFloat(this.value)||2"></td>
+<td><input type="text" value="${ch.chord}" onchange="draftData.chords[${cIdx}].chord=this.value"></td>
+<td><input type="checkbox" ${ch.isPause ? "checked" : ""} onchange="draftData.chords[${cIdx}].isPause=this.checked"></td>
+<td><button class="btn-neutral" style="padding:3px 7px;" onclick="draftData.chords.splice(${cIdx},1); renderEditorTab();">✕</button></td>
+</tr>`;
+});
+html += `</tbody></table>
+<button class="btn-neutral" style="margin-top:6px;" onclick="draftData.chords.push({startBar:1,endBar:2,chord:'Db'}); renderEditorTab();">+ Add Chord</button>`;
+modalBody.innerHTML = html;
+} else if (activeTab === "lyricsTab") {
+let html = `<p style="color:var(--text-muted);">Add or edit lyric cards. Setting the <strong>Bar</strong> number automatically places the card in exact song sequence when you click <strong>Save &amp; Apply</strong> (or <strong>⇅ Sort by Bar Order</strong>).</p>
+<table class="editor-table">
+<thead>
+<tr>
+<th style="width:68px;">Bar</th>
+<th style="width:86px;">Color</th>
+<th style="width:155px;">Cue Banner</th>
+<th style="width:34%;">Main Lyrics</th>
+<th style="width:30%;">Sub / Pinyin</th>
+<th style="width:125px;">Chords</th>
+<th style="width:40px;"></th>
+</tr>
+</thead>
+<tbody>`;
+draftData.lyrics.forEach((ly, lIdx) => {
+const curCol = ly.cardColor || LYRIC_COLOR_PALETTE[lIdx % LYRIC_COLOR_PALETTE.length];
+html += `<tr>
+<td><input type="number" step="0.25" value="${ly.bar}" onchange="draftData.lyrics[${lIdx}].bar=parseFloat(this.value)||1"></td>
+<td>
+<select onchange="draftData.lyrics[${lIdx}].cardColor=this.value">
+<option value="pink" ${curCol === 'pink' ? 'selected' : ''}>Pink</option>
+<option value="blue" ${curCol === 'blue' ? 'selected' : ''}>Blue</option>
+<option value="green" ${curCol === 'green' ? 'selected' : ''}>Green</option>
+<option value="amber" ${curCol === 'amber' ? 'selected' : ''}>Amber</option>
+<option value="purple" ${curCol === 'purple' ? 'selected' : ''}>Purple</option>
+</select>
+</td>
+<td><input type="text" value="${ly.cue || ''}" onchange="draftData.lyrics[${lIdx}].cue=this.value"></td>
+<td><textarea class="lyric-cell-textarea" rows="3" onchange="draftData.lyrics[${lIdx}].main=this.value">${ly.main}</textarea></td>
+<td><textarea class="lyric-cell-textarea" rows="3" onchange="draftData.lyrics[${lIdx}].sub=this.value">${ly.sub || ''}</textarea></td>
+<td><input type="text" value="${(ly.chords || []).join(', ')}" onchange="draftData.lyrics[${lIdx}].chords=this.value.split(',').map(s=>s.trim()).filter(Boolean)"></td>
+<td><button class="btn-neutral" style="padding:3px 7px;" onclick="draftData.lyrics.splice(${lIdx},1); renderEditorTab();">✕</button></td>
+</tr>`;
+});
+html += `</tbody></table>
+<button class="btn-neutral" style="margin-top:6px;" onclick="const nextBar = draftData.lyrics.length ? Math.min(draftData.totalBars, Math.floor(draftData.lyrics[draftData.lyrics.length-1].bar) + 2) : 1; draftData.lyrics.push({bar:nextBar,cardColor:'blue',cue:'New Cue',cueColor:'#0284c7',chords:['Db'],main:'New Lyric Line',sub:''}); renderEditorTab();">+ Add Lyric Card</button>`;
+modalBody.innerHTML = html;
+} else if (activeTab === "sectionsTab") {
+let html = `<div style="display:flex; gap:12px; align-items:center; margin-bottom:8px;">
+<label style="font-weight:800;">Total Song Bars: <input type="number" value="${draftData.totalBars}" style="width:70px; padding:4px;" onchange="draftData.totalBars=parseInt(this.value,10)||77"></label>
+<span style="color:var(--text-muted); font-size:12px;">Sections auto-sort chronologically by Start Bar on Save.</span>
+</div>
+<table class="editor-table">
+<thead><tr><th style="width:80px;">Start Bar</th><th style="width:80px;">End Bar</th><th>Section Name</th><th style="width:70px;">Color</th><th style="width:45px;"></th></tr></thead>
+<tbody>`;
+draftData.sections.forEach((sec, sIdx) => {
+html += `<tr>
+<td><input type="number" step="0.25" value="${sec.startBar}" onchange="draftData.sections[${sIdx}].startBar=parseFloat(this.value)||1"></td>
+<td><input type="number" step="0.25" value="${sec.endBar}" onchange="draftData.sections[${sIdx}].endBar=parseFloat(this.value)||2"></td>
+<td><input type="text" value="${sec.name}" onchange="draftData.sections[${sIdx}].name=this.value"></td>
+<td><input type="color" value="${sec.color}" onchange="draftData.sections[${sIdx}].color=this.value"></td>
+<td><button class="btn-neutral" style="padding:3px 7px;" onclick="draftData.sections.splice(${sIdx},1); renderEditorTab();">✕</button></td>
+</tr>`;
+});
+html += `</tbody></table>
+<button class="btn-neutral" style="margin-top:6px;" onclick="const lastEnd = draftData.sections.length ? draftData.sections[draftData.sections.length-1].endBar : 1; draftData.sections.push({name:'NEW SECTION',startBar:lastEnd,endBar:lastEnd+4,color:'#0284c7'}); renderEditorTab();">+ Add Section</button>`;
+modalBody.innerHTML = html;
+} else {
+modalBody.innerHTML = `<p style="color:var(--text-muted);">Full JSON backup / raw configuration:</p>
+<textarea id="jsonRawArea" spellcheck="false">${JSON.stringify(draftData, null, 2)}</textarea>`;
+}
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+btn.onclick = () => {
+if (activeTab === "jsonTab") {
+try {
+draftData = JSON.parse(document.getElementById("jsonRawArea").value);
+} catch (e) {
+alert("Fix JSON syntax before switching tabs: " + e.message);
+return;
+}
+}
+sortArrangementData(draftData);
+document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+btn.classList.add("active");
+activeTab = btn.dataset.tab;
+renderEditorTab();
+};
+});
+
+editBtn.onclick = () => {
+draftData = JSON.parse(JSON.stringify(songData));
+sortArrangementData(draftData);
+activeTab = "tracksTab";
+document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === "tracksTab"));
+renderEditorTab();
+editorModal.classList.add("open");
+};
+
+document.getElementById("closeModalBtn").onclick = () => editorModal.classList.remove("open");
+document.getElementById("cancelEditBtn").onclick = () => editorModal.classList.remove("open");
+
+document.getElementById("sortOrderBtn").onclick = () => {
+if (activeTab === "jsonTab") {
+try {
+draftData = JSON.parse(document.getElementById("jsonRawArea").value);
+} catch (e) {
+alert("Invalid JSON: " + e.message);
+return;
+}
+}
+sortArrangementData(draftData);
+renderEditorTab();
+};
+
+document.getElementById("restoreDefaultBtn").onclick = () => {
+if (confirm("Reset all blocks, chords, and lyrics back to the default recording arrangement?")) {
+draftData = JSON.parse(JSON.stringify(DEFAULT_ANOTHER_HEAVEN));
+renderEditorTab();
+}
+};
+
+document.getElementById("applyEditBtn").onclick = () => {
+if (activeTab === "jsonTab") {
+try {
+draftData = JSON.parse(document.getElementById("jsonRawArea").value);
+} catch (e) {
+alert("Invalid JSON: " + e.message);
+return;
+}
+}
+sortArrangementData(draftData);
+songData = draftData;
+saveToStorage();
+editorModal.classList.remove("open");
+renderAll();
+};
+
+renderAll();
+</script>
+
+</body></html>
