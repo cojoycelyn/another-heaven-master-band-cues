@@ -1,7 +1,9 @@
+<!DOCTYPE html>
 <html lang="en" data-theme="light" style="--bar-w: 112px;"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>另一个天堂 (Another Heaven) — Live Band Rehearsal Cue Sheet</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
 :root, [data-theme="light"] {
 --bg: #f8fafc;
@@ -115,6 +117,91 @@ outline: none;
 .control-pill input[type="number"] {
 width: 42px;
 text-align: center;
+}
+
+/* Live Sync Cluster */
+.sync-cluster {
+display: flex;
+align-items: center;
+gap: 5px;
+background: var(--surface-alt);
+border: 1.5px solid var(--border-strong);
+padding: 3px 8px;
+border-radius: 9px;
+font-size: 12px;
+font-weight: 800;
+}
+
+.sync-cluster.host-active {
+background: #eff6ff;
+border-color: #2563eb;
+color: #1e40af;
+}
+
+[data-theme="dark"] .sync-cluster.host-active {
+background: #172554;
+border-color: #3b82f6;
+color: #93c5fd;
+}
+
+.sync-cluster.follower-active {
+background: #ecfdf5;
+border-color: #10b981;
+color: #065f46;
+}
+
+[data-theme="dark"] .sync-cluster.follower-active {
+background: #064e3b;
+border-color: #34d399;
+color: #a7f3d0;
+}
+
+.sync-status-dot {
+width: 8px;
+height: 8px;
+border-radius: 50%;
+background: #94a3b8;
+display: inline-block;
+}
+
+.sync-status-dot.online {
+background: #10b981;
+box-shadow: 0 0 8px #10b981;
+}
+
+.sync-status-dot.connecting {
+background: #f59e0b;
+animation: pulseBadge 0.6s infinite alternate;
+}
+
+.sync-room-code {
+font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+font-weight: 900;
+font-size: 12px;
+padding: 2px 6px;
+border-radius: 5px;
+background: rgba(15, 23, 42, 0.1);
+color: inherit;
+user-select: all;
+}
+
+.follower-banner {
+display: none;
+background: #059669;
+color: #ffffff;
+text-align: center;
+font-size: 12px;
+font-weight: 800;
+padding: 4px 10px;
+letter-spacing: 0.02em;
+z-index: 29;
+}
+
+body.is-follower .follower-banner {
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 10px;
 }
 
 /* Visual 4-Beat Metronome + Bar Counter */
@@ -1021,7 +1108,12 @@ flex-wrap: wrap;
 </head>
 <body class="drag-locked">
 
-<div class="drag-tooltip" id="dragTooltip" style="left: 817px; top: 244px; display: none;">Bar 65.4 → 70</div>
+<div class="drag-tooltip" id="dragTooltip" style="display: none;">Bar 1 → 5</div>
+
+<div class="follower-banner" id="followerBanner">
+<span>📡 LIVE SYNCED TO HOST — Screen, playhead &amp; scrolling controlled by Band Leader</span>
+<button class="btn-neutral" id="leaveSyncBannerBtn" style="padding:2px 8px; font-size:11px;">Disconnect</button>
+</div>
 
 <div class="countin-overlay" id="countinOverlay">
 <div class="countin-num" id="countinNum">1</div>
@@ -1039,7 +1131,7 @@ flex-wrap: wrap;
 
 <!-- 4-Dot Visual Metronome & Bar Counter -->
 <div class="metronome-cluster" title="Visual 4-Beat Metronome (Silent — No Mic Bleed)">
-<div class="live-readout" id="liveReadout">Bar 68 . 1</div>
+<div class="live-readout" id="liveReadout">Bar 1 . 1</div>
 <div class="beat-dots" id="beatDots">
 <div class="beat-dot" id="bDot1">1</div>
 <div class="beat-dot" id="bDot2">2</div>
@@ -1051,8 +1143,19 @@ flex-wrap: wrap;
 <!-- Live Current & Next Chord Teleprompter -->
 <div class="live-chord-box">
 <span style="font-size:10px; font-weight:800; color:var(--text-muted);">CHORD</span>
-<span class="now-chord" id="nowChordDisplay">Gb</span>
-<span class="next-chord" id="nextChordDisplay">→ Db/F</span>
+<span class="now-chord" id="nowChordDisplay">Db</span>
+<span class="next-chord" id="nextChordDisplay">→ Ab/C</span>
+</div>
+
+<!-- Live Host / Follower Sync Controls -->
+<div class="sync-cluster" id="syncCluster" title="Real-time screen & playback sync across all bandmates' phones/iPads">
+<span class="sync-status-dot" id="syncStatusDot"></span>
+<span id="syncStatusText">Sync: OFF</span>
+<span class="sync-room-code" id="syncRoomCode" style="display:none;"></span>
+<button class="btn-neutral" id="startHostBtn" style="padding:3px 7px; font-size:11px;">👑 Host</button>
+<button class="btn-neutral" id="joinFollowBtn" style="padding:3px 7px; font-size:11px;">📲 Follow</button>
+<button class="btn-neutral" id="copySyncLinkBtn" style="padding:3px 7px; font-size:11px; display:none;">🔗 Copy Link</button>
+<button class="btn-neutral" id="stopSyncBtn" style="padding:3px 7px; font-size:11px; display:none;">✕</button>
 </div>
 </div>
 
@@ -1099,290 +1202,14 @@ flex-wrap: wrap;
 <main>
 <!-- Top Horizontal 4-Count Subdivided Multi-Track Timeline -->
 <section class="timeline-wrapper">
-<div class="track-headers" id="trackHeaders">
-<div class="corner-spacer">4-Count Grid</div>
-<div class="chord-row-header"><span>Chords</span><span>Db</span></div>
-<div class="track-label" id="track-hdr-0">
-<span class="track-name-wrap">
-<span class="track-dot" style="background:#f9a8d4"></span>
-<span>Singers</span>
-</span>
-<span class="countdown-badge" id="cd-badge-0" style="display:none;"></span>
-</div><div class="track-label" id="track-hdr-1">
-<span class="track-name-wrap">
-<span class="track-dot" style="background:#7dd3fc"></span>
-<span>Violin</span>
-</span>
-<span class="countdown-badge" id="cd-badge-1" style="display:none;"></span>
-</div><div class="track-label" id="track-hdr-2">
-<span class="track-name-wrap">
-<span class="track-dot" style="background:#fdba74"></span>
-<span>Electric Guitar</span>
-</span>
-<span class="countdown-badge" id="cd-badge-2" style="display:none;"></span>
-</div><div class="track-label" id="track-hdr-3">
-<span class="track-name-wrap">
-<span class="track-dot" style="background:#fde047"></span>
-<span>Acoustic Guitar</span>
-</span>
-<span class="countdown-badge" id="cd-badge-3" style="display:none;"></span>
-</div><div class="track-label" id="track-hdr-4">
-<span class="track-name-wrap">
-<span class="track-dot" style="background:#86efac"></span>
-<span>Piano</span>
-</span>
-<span class="countdown-badge" id="cd-badge-4" style="display:none;"></span>
-</div><div class="track-label" id="track-hdr-5">
-<span class="track-name-wrap">
-<span class="track-dot" style="background:#c4b5fd"></span>
-<span>Bass</span>
-</span>
-<span class="countdown-badge" id="cd-badge-5" style="display:none;"></span>
-</div><div class="track-label" id="track-hdr-6">
-<span class="track-name-wrap">
-<span class="track-dot" style="background:#fca5a5"></span>
-<span>Drums</span>
-</span>
-<span class="countdown-badge" id="cd-badge-6" style="display:none;"></span>
-</div></div>
+<div class="track-headers" id="trackHeaders"></div>
 <div class="timeline-scroll" id="timelineScroll">
 <div class="timeline-canvas" id="timelineCanvas" style="width: 8624px;">
-<div class="sections-row" id="sectionsRow"><div class="section-block" style="left: 0px; width: 417px; background: rgb(2, 132, 199);">INTRO (Piano &amp; Violin)</div><div class="section-block" style="left: 420px; width: 445px; background: rgb(124, 58, 237);">VERSE 1 (Singers + AG)</div><div class="section-block" style="left: 868px; width: 697px; background: rgb(217, 119, 6);">PRE-CHORUS 1 (Bass + Build)</div><div class="section-block" style="left: 1568px; width: 1089px; background: rgb(225, 29, 72);">CHORUS 1 (FULL BAND)</div><div class="section-block" style="left: 2660px; width: 445px; background: rgb(13, 148, 136);">INTERLUDE 1 (EG + Violin) </div><div class="section-block" style="left: 3108px; width: 445px; background: rgb(124, 58, 237);">VERSE 2 (Groove)</div><div class="section-block" style="left: 3556px; width: 697px; background: rgb(217, 119, 6);">PRE-CHORUS 2 (Build)</div><div class="section-block" style="left: 4256px; width: 893px; background: rgb(8, 145, 178);">CHORUS 2 (FULL BAND)</div><div class="section-block" style="left: 5152px; width: 1005px; background: rgb(225, 29, 72);">INTERLUDE 2 (EG + Violin)</div><div class="section-block" style="left: 6160px; width: 1117px; background: rgb(190, 18, 60);">CHORUS 3 (FINAL CLIMAX)</div><div class="section-block" style="left: 7280px; width: 557px; background: rgb(2, 132, 199);">ENDING (PAUSE BAR + RITARTANDO)</div></div>
-<div class="bars-ruler" id="barsRuler"><div class="bar-tick">
-<div class="bar-num-top">1</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">2</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">3</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">4</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">5</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">6</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">7</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">8</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">9</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">10</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">11</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">12</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">13</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">14</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">15</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">16</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">17</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">18</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">19</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">20</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">21</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">22</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">23</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">24</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">25</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">26</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">27</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">28</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">29</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">30</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">31</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">32</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">33</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">34</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">35</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">36</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">37</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">38</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">39</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">40</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">41</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">42</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">43</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">44</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">45</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">46</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">47</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">48</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">49</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">50</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">51</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">52</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">53</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">54</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">55</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">56</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">57</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">58</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">59</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">60</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">61</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">62</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">63</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">64</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">65</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">66</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">67</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">68</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">69</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">70</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">71</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">72</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">73</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">74</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">75</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">76</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div><div class="bar-tick">
-<div class="bar-num-top">77</div>
-<div class="bar-sub-counts"><span>1</span><span>2</span><span>3</span><span>4</span></div>
-</div></div>
-<div class="chords-row" id="chordsRow"><div class="chord-block" style="left: 1px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 57px; width: 54px;"><span>Ab/C</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 113px; width: 54px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 169px; width: 54px;"><span>Db/Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 225px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 281px; width: 54px;"><span>Db/F</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 337px; width: 54px;"><span>Ebm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 393px; width: 54px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 449px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 505px; width: 54px;"><span>Gbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 561px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 617px; width: 54px;"><span>Ab/C</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 673px; width: 54px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 729px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 785px; width: 110px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 897px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 953px; width: 54px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 1009px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 1065px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 1121px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 1177px; width: 54px;"><span>Ebm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 1233px; width: 110px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 1345px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 1401px; width: 54px;"><span>Db/F</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 1457px; width: 110px;"><span>B</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 1569px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 1625px; width: 54px;"><span>Ab/C</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 1681px; width: 54px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 1737px; width: 54px;"><span>Fm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 1793px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 1849px; width: 54px;"><span>Db/F</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 1905px; width: 54px;"><span>Ebm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 1961px; width: 54px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2017px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2073px; width: 54px;"><span>Ab/C</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2129px; width: 54px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2185px; width: 26px;"><span>Abm/7</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2213px; width: 26px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2241px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2297px; width: 26px;"><span>Fm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2325px; width: 26px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2353px; width: 26px;"><span>Ebm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2381px; width: 26px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2409px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2465px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2521px; width: 26px;"><span>Fm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2549px; width: 26px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2577px; width: 26px;"><span>Ebm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2605px; width: 82px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2689px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2745px; width: 54px;"><span>Ab/C</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2801px; width: 54px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2857px; width: 54px;"><span>Fm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2913px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 2969px; width: 54px;"><span>Db/F</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 3025px; width: 54px;"><span>Ebm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 3081px; width: 54px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 3137px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 3193px; width: 54px;"><span>Gbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 3249px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 3305px; width: 54px;"><span>Ab/C</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 3361px; width: 54px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 3417px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 3473px; width: 110px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 3585px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 3641px; width: 54px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 3697px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 3753px; width: 54px;"><span>Bb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 3809px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 3865px; width: 54px;"><span>Ebm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 3921px; width: 110px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4033px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4089px; width: 54px;"><span>Db/F</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4145px; width: 110px;"><span>B</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4257px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4313px; width: 54px;"><span>Ab/C</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4369px; width: 54px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4425px; width: 54px;"><span>Fm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4481px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4537px; width: 54px;"><span>Db/F</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4593px; width: 54px;"><span>Ebm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4649px; width: 54px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4705px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4761px; width: 54px;"><span>Ab/C</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4817px; width: 54px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4873px; width: 26px;"><span>Abm/7</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4901px; width: 26px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4929px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 4985px; width: 26px;"><span>Fm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5013px; width: 26px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5041px; width: 26px;"><span>Ebm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5069px; width: 26px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5097px; width: 54px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5153px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5209px; width: 54px;"><span>Ab/C</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5265px; width: 54px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5321px; width: 54px;"><span>Fm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5377px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5433px; width: 54px;"><span>Db/F</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5489px; width: 54px;"><span>Ebm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5545px; width: 54px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5601px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block pause-block" style="left: 5657px; width: 54px;"><span>Ab/C</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5713px; width: 54px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5769px; width: 54px;"><span>Fm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5825px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5881px; width: 54px;"><span>Db/F</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 5937px; width: 110px;"><span>Ebm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6049px; width: 26px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6077px; width: 82px;"><span>PAUSE</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6161px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6217px; width: 54px;"><span>Ab/C</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6273px; width: 54px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6329px; width: 54px;"><span>Fm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6385px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6441px; width: 54px;"><span>Db/F</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6497px; width: 54px;"><span>Ebm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6553px; width: 54px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6609px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6665px; width: 54px;"><span>Ab/C</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6721px; width: 54px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6777px; width: 26px;"><span>Abm/7</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6805px; width: 26px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6833px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6889px; width: 26px;"><span>Fm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6917px; width: 26px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 6945px; width: 54px;"><span>Ebm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 7001px; width: 26px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 7029px; width: 26px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 7057px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 7113px; width: 26px;"><span>Fm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 7141px; width: 26px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 7169px; width: 26px;"><span>Ebm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 7197px; width: 54px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 7281px; width: 54px;"><span>Db</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 7337px; width: 54px;"><span>Ab/C</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 7393px; width: 54px;"><span>Bbm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 7449px; width: 54px;"><span>Db/Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 7505px; width: 54px;"><span>Gb</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 7561px; width: 54px;"><span>Db/F</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 7617px; width: 54px;"><span>Ebm</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 7673px; width: 54px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 7729px; width: 110px;"><span>Db (HOLD)</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="chord-block" style="left: 8149px; width: 26px;"><span>Ab</span><div class="resize-handle" title="Drag edge to resize"></div></div></div>
-<div id="tracksContainer"><div class="instrument-row"><div class="cue-box" style="left: 422px; width: 444px; background: rgb(249, 168, 212);"><span>Verse 1 (Male Lead In)</span><span class="cue-tag">SOFT</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 870px; width: 472px; background: rgb(249, 168, 212);"><span>Pre-Chorus 1 (Female -&gt; Duet)</span><span class="cue-tag">BUILD ↗</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 1346px; width: 220px; background: rgb(249, 168, 212);"><span>Duet</span><span class="cue-tag">BUILD</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 1570px; width: 1088px; background: rgb(249, 168, 212);"><span>Chorus 1 Duet + Pickup Line</span><span class="cue-tag">FULL</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 2662px; width: 444px; background: rgb(249, 168, 212);"><span>Interlude 1 Vocal Harmony / Ad-Lib</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 3110px; width: 444px; background: rgb(249, 168, 212);"><span>Verse 2 (Vocals Re-Enter)</span><span class="cue-tag">GROOVE</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 3558px; width: 696px; background: rgb(249, 168, 212);"><span>Pre-Chorus 2 (Duet Build)</span><span class="cue-tag">BUILD ↗</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 4258px; width: 892px; background: rgb(249, 168, 212);"><span>Chorus 2 Full Duet Lead</span><span class="cue-tag">FULL</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 5154px; width: 1004px; background: rgb(249, 168, 212);"><span>Interlude 2 Duet Harmony</span><span class="cue-tag">BUILD ↗</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 6162px; width: 1088px; background: rgb(249, 168, 212);"><span>Chorus 3 Full Duet / Chorus Peak </span><span class="cue-tag">CLIMAX</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 7254px; width: 584px; background: rgb(249, 168, 212);"><span>Outro PAUSE -&gt; Ritardando / Ending Line</span><span class="cue-tag">RIT.</span><div class="resize-handle" title="Drag edge to resize"></div></div></div><div class="instrument-row"><div class="cue-box" style="left: 2px; width: 416px; background: rgb(125, 211, 252);"><span>Intro Lead Melody with Piano</span><span class="cue-tag">LEAD</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 870px; width: 696px; background: rgb(125, 211, 252);"><span>Pre-Chorus 1 Counter-Melody</span><span class="cue-tag">BUILD ↗</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 1570px; width: 1088px; background: rgb(125, 211, 252);"><span>Chorus 1 Soaring Harmony</span><span class="cue-tag">FULL</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 2662px; width: 444px; background: rgb(125, 211, 252);"><span>Interlude 1 (Call &amp; Response Melody)</span><span class="cue-tag">SOLO</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 3110px; width: 444px; background: rgb(125, 211, 252);"><span>Interlude 1 Soft Counter-Melody</span><span class="cue-tag">SOFT</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 3558px; width: 696px; background: rgb(125, 211, 252);"><span>Pre-Chorus 2 Counter-Melody</span><span class="cue-tag">BUILD ↗</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 4258px; width: 892px; background: rgb(125, 211, 252);"><span>Chorus 2 Soaring Harmony</span><span class="cue-tag">FULL</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 5154px; width: 1004px; background: rgb(125, 211, 252);"><span>Interlude 2 (Call &amp; Response Melody)</span><span class="cue-tag">SOLO</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 6162px; width: 1088px; background: rgb(125, 211, 252);"><span>Chorus 3 High Harmony / Counter-Melody</span><span class="cue-tag">CLIMAX</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 7254px; width: 584px; background: rgb(125, 211, 252);"><span>Outro PAUSE -&gt; Ending Melody</span><span class="cue-tag">RIT.</span><div class="resize-handle" title="Drag edge to resize"></div></div></div><div class="instrument-row"><div class="cue-box" style="left: 870px; width: 696px; background: rgb(253, 186, 116);"><span>Pre-Chorus Volume Swells</span><span class="cue-tag">BUILD ↗</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 1570px; width: 1088px; background: rgb(253, 186, 116);"><span>Chorus 1 Chords &amp; Fills</span><span class="cue-tag">FULL</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 2662px; width: 444px; background: rgb(253, 186, 116);"><span>Interlude 1 Lead Solo</span><span class="cue-tag">SOLO</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 3558px; width: 696px; background: rgb(253, 186, 116);"><span>Pre-Chorus 2 Build Chords </span><span class="cue-tag">BUILD ↗</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 4258px; width: 892px; background: rgb(253, 186, 116);"><span>Chorus 2 Power Chords &amp; Fills </span><span class="cue-tag">FULL</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 5182px; width: 976px; background: rgb(253, 186, 116);"><span>Interlude 2 Lead -&gt; PAUSE</span><span class="cue-tag">BUILD ↗</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 6162px; width: 1088px; background: rgb(253, 186, 116);"><span>Chorus 3 Full Chords &amp; Fills </span><span class="cue-tag">CLIMAX</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 7254px; width: 584px; background: rgb(253, 186, 116);"><span>Outro PAUSE -&gt; Soft Chords / Fade</span><span class="cue-tag">RIT.</span><div class="resize-handle" title="Drag edge to resize"></div></div></div><div class="instrument-row"><div class="cue-box" style="left: 2px; width: 416px; background: rgb(253, 224, 71);"><span>Intro Soft Strum</span><span class="cue-tag">SOFT</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 422px; width: 444px; background: rgb(253, 224, 71);"><span>Verse 1 Soft Strum &amp; Accomp. </span><span class="cue-tag">SOFT</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 870px; width: 696px; background: rgb(253, 224, 71);"><span>Pre-Chorus 1 Accomp. + Build </span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 1570px; width: 1088px; background: rgb(253, 224, 71);"><span>Chorus 1 Steady Strum</span><span class="cue-tag">FULL</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 2662px; width: 444px; background: rgb(253, 224, 71);"><span>Steady Rhythm Strum</span><span class="cue-tag">GROOVE</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 3110px; width: 444px; background: rgb(253, 224, 71);"><span>Verse 2 Fingerpicking &amp; Light Strum</span><span class="cue-tag">SOFT</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 3558px; width: 696px; background: rgb(253, 224, 71);"><span>Pre-Chorus 2 Rhythm Build</span><span class="cue-tag">BUILD ↗</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 4258px; width: 892px; background: rgb(253, 224, 71);"><span>Chorus 2 Full Rhythm Strum</span><span class="cue-tag">FULL</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 5154px; width: 1004px; background: rgb(253, 224, 71);"><span>Interlude 2 Strum -&gt; Stop on PAUSE</span><span class="cue-tag">BUILD ↗</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 6162px; width: 1088px; background: rgb(253, 224, 71);"><span>Chorus 3 Full Driving Strum</span><span class="cue-tag">CLIMAX</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 7254px; width: 584px; background: rgb(253, 224, 71);"><span>Outro PAUSE -&gt; Slow Strum</span><span class="cue-tag">RIT.</span><div class="resize-handle" title="Drag edge to resize"></div></div></div><div class="instrument-row"><div class="cue-box" style="left: 2px; width: 416px; background: rgb(134, 239, 172);"><span>Intro Arpeggio</span><span class="cue-tag">SOFT</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 422px; width: 444px; background: rgb(134, 239, 172);"><span>Verse 1 Soft Accomp.</span><span class="cue-tag">SOFT</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 870px; width: 696px; background: rgb(134, 239, 172);"><span>Pre-Chorus 1 Soft Accomp.</span><span class="cue-tag">WARM</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 1570px; width: 1088px; background: rgb(134, 239, 172);"><span>Chorus 1 Block Chords</span><span class="cue-tag">FULL</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 2662px; width: 444px; background: rgb(134, 239, 172);"><span>Interlude 1 Chord Fills</span><span class="cue-tag">FULL</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 3110px; width: 444px; background: rgb(134, 239, 172);"><span>Verse 2 Soft Chords</span><span class="cue-tag">SOFT</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 3558px; width: 696px; background: rgb(134, 239, 172);"><span>Pre-Chorus 2 Rising Chords / Arpeggios</span><span class="cue-tag">BUILD ↗</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 4258px; width: 892px; background: rgb(134, 239, 172);"><span>Chorus 2 Full Block Chords</span><span class="cue-tag">FULL</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 5154px; width: 1004px; background: rgb(134, 239, 172);"><span>Interlude 2 Chord Swell -&gt; PAUSE</span><span class="cue-tag">BUILD ↗</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 6162px; width: 1088px; background: rgb(134, 239, 172);"><span>Chorus 3 Full Block Chords / Octaves</span><span class="cue-tag">CLIMAX</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 7254px; width: 584px; background: rgb(134, 239, 172);"><span>Outro PAUSE -&gt; Ritardando &amp; Ending Chords </span><span class="cue-tag">RIT.</span><div class="resize-handle" title="Drag edge to resize"></div></div></div><div class="instrument-row"><div class="cue-box" style="left: 1346px; width: 220px; background: rgb(196, 181, 253);"><span>Pre-Chorus 1 Warm Whole Notes + BUILD </span><span class="cue-tag">BUILD</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 1570px; width: 1088px; background: rgb(196, 181, 253);"><span>Chorus 1 Locked Groove</span><span class="cue-tag">FULL</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 2662px; width: 444px; background: rgb(196, 181, 253);"><span>Interlude 1 Root-Fifth Groove</span><span class="cue-tag">GROOVE</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 3110px; width: 444px; background: rgb(196, 181, 253);"><span>Verse 2 Warm Root Notes</span><span class="cue-tag">WARM</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 3558px; width: 696px; background: rgb(196, 181, 253);"><span>Pre-Chorus 2 Building Groove</span><span class="cue-tag">BUILD ↗</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 4258px; width: 892px; background: rgb(196, 181, 253);"><span>Chorus 2 Locked Groove</span><span class="cue-tag">GROOVE</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 5154px; width: 1004px; background: rgb(196, 181, 253);"><span>Interlude 2 Root Hit -&gt; PAUSE</span><span class="cue-tag">SOLO</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 6162px; width: 1088px; background: rgb(196, 181, 253);"><span>Chorus 3 Locked Groove</span><span class="cue-tag">CLIMAX</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 7254px; width: 584px; background: rgb(196, 181, 253);"><span>Outro PAUSE -&gt; Slow Hold</span><span class="cue-tag">RIT.</span><div class="resize-handle" title="Drag edge to resize"></div></div></div><div class="instrument-row"><div class="cue-box" style="left: 2px; width: 416px; background: rgb(252, 165, 165);"><span>Intro Soft Timekeeping /  Cymbal </span><span class="cue-tag">SOFT</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 422px; width: 444px; background: rgb(252, 165, 165);"><span>Verse 1 Soft Cymbal </span><span class="cue-tag">SOFT</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 870px; width: 360px; background: rgb(252, 165, 165);"><span>Pre-Chorus 1 Soft </span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 1234px; width: 108px; background: rgb(252, 165, 165);"><span>Soft Cymbal &amp; Snare Build </span><span class="cue-tag">BUILD ↗</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 1346px; width: 220px; background: rgb(252, 165, 165);"><span>Rimshot &amp; Tom Build </span><span class="cue-tag">BUILD ↗</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 1570px; width: 1088px; background: rgb(252, 165, 165);"><span>Chorus 1 Full Groove</span><span class="cue-tag">FULL</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 2662px; width: 444px; background: rgb(252, 165, 165);"><span>Interlude 1 Steady Beat + Fill</span><span class="cue-tag">GROOVE</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 3110px; width: 444px; background: rgb(252, 165, 165);"><span>Verse 2 Light Groove </span><span class="cue-tag">GROOVE</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 3558px; width: 696px; background: rgb(252, 165, 165);"><span>Pre-Chorus 2 Cymbal &amp; Snare Build</span><span class="cue-tag">BUILD ↗</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 4258px; width: 892px; background: rgb(252, 165, 165);"><span>Chorus 2 Full Beat -&gt; Crash Setup</span><span class="cue-tag">FULL</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 5154px; width: 1004px; background: rgb(252, 165, 165);"><span>Interlude 2 -&gt; Crash &amp; PAUSE -&gt; Cue Ch.</span><span class="cue-tag">BUILD ↗</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 6162px; width: 1088px; background: rgb(252, 165, 165);"><span>Chorus 3 Crash In &amp; Full Groove</span><span class="cue-tag">CLIMAX</span><div class="resize-handle" title="Drag edge to resize"></div></div><div class="cue-box" style="left: 7254px; width: 584px; background: rgb(252, 165, 165);"><span>Outro PAUSE -&gt; Soft Cymbal / Cutoff</span><span class="cue-tag">RIT.</span><div class="resize-handle" title="Drag edge to resize"></div></div></div></div>
-<div class="playhead" id="playhead" style="left: 7515.81px;"></div>
+<div class="sections-row" id="sectionsRow"></div>
+<div class="bars-ruler" id="barsRuler"></div>
+<div class="chords-row" id="chordsRow"></div>
+<div id="tracksContainer"></div>
+<div class="playhead" id="playhead" style="left: 0px;"></div>
 </div>
 </div>
 </section>
@@ -1391,243 +1218,9 @@ flex-wrap: wrap;
 <section class="lyrics-panel">
 <div class="lyrics-header">
 <span>Drag blocks to adjust bars • Drag lyric cards up/down to reorder sequence</span>
-<span id="currentSectionBadge" style="color: rgb(2, 132, 199);">ENDING (PAUSE BAR + RITARTANDO) • 65 BPM</span>
+<span id="currentSectionBadge" style="color: rgb(2, 132, 199);">INTRO (Piano &amp; Violin) • 71 BPM</span>
 </div>
-<div class="lyrics-scroll" id="lyricsScroll"><div class="lyric-line lyric-amber" id="lyric-0" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 1</span>
-<span class="lyric-cue-badge" style="background:#0284c7">INTRO — Piano + Violin</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span><span class="inline-chord-pill">Ab/C</span><span class="inline-chord-pill">Bbm</span><span class="inline-chord-pill">Db/Ab</span><span class="inline-chord-pill">Gb</span><span class="inline-chord-pill">Db/F</span><span class="inline-chord-pill">Ebm</span><span class="inline-chord-pill">Ab</span></div>
-<div class="lyric-main">[Instrumental Intro — 4 Bars]</div>
-<div class="lyric-sub">Piano + Violin establish in Db Major</div>
-</div><div class="lyric-line lyric-blue" id="lyric-1" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 4.4</span>
-<span class="lyric-cue-badge" style="background:#7c3aed">VERSE 1 — Singers In (Bar 4, Beat 4)</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span><span class="inline-chord-pill">Gbm</span><span class="inline-chord-pill">Db</span><span class="inline-chord-pill">Ab/C</span><span class="inline-chord-pill">Bbm</span><span class="inline-chord-pill">Gb</span><span class="inline-chord-pill">Ab</span></div>
-<div class="lyric-main">你取代 前一秒我生命的空白 / 問題忽然找到答案 不用解釋也明白</div>
-<div class="lyric-sub">nǐ qǔ dài qián yī miǎo wǒ shēng mìng de kòng bái / wèn tí hū rán zhǎo dào dá àn bù yòng jiě shì yě míng bái</div>
-</div><div class="lyric-line lyric-pink" id="lyric-2" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 8.4</span>
-<span class="lyric-cue-badge" style="background:#7c3aed">VERSE 1B — Bass Enters Warmly</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span><span class="inline-chord-pill">Gbm</span><span class="inline-chord-pill">Db</span><span class="inline-chord-pill">Ab/C</span><span class="inline-chord-pill">Bbm</span><span class="inline-chord-pill">Gb</span><span class="inline-chord-pill">Ab</span></div>
-<div class="lyric-main">你的微笑是一個暗號 / 我能解讀 那多美好</div>
-<div class="lyric-sub">nǐ de wēi xiào shì yī gè àn hào / wǒ néng jiě dú nà duō měi hǎo</div>
-</div><div class="lyric-line lyric-pink" id="lyric-3" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 10.4</span>
-<span class="lyric-cue-badge" style="background:#d97706">PRE-CHORUS 1 — Drums &amp; Violin Build</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Gb</span><span class="inline-chord-pill">Ab</span><span class="inline-chord-pill">Db</span><span class="inline-chord-pill">Gb</span><span class="inline-chord-pill">Ebm</span><span class="inline-chord-pill">Ab</span><span class="inline-chord-pill">Gb</span><span class="inline-chord-pill">Db/F</span><span class="inline-chord-pill">B</span></div>
-<div class="lyric-main">夢想不大 想永遠停在這一秒</div>
-<div class="lyric-sub">mèng xiǎng bù dà   xiǎng yǒng yuǎn tíng zài zhè yī miǎo</div>
-</div><div class="lyric-line lyric-blue" id="lyric-4" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 13</span>
-<span class="lyric-cue-badge" style="background:#0284c7">PRE-CHORUS 1</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span></div>
-<div class="lyric-main">你為我的世界</div>
-<div class="lyric-sub">nǐ wéi wǒ de shì jiè</div>
-</div><div class="lyric-line lyric-green" id="lyric-5" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 13.4</span>
-<span class="lyric-cue-badge" style="background:#0284c7">PRE-CHORUS 1</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span></div>
-<div class="lyric-main">重新彩繪!!!</div>
-<div class="lyric-sub">zhòng xīn cǎi huì</div>
-</div><div class="lyric-line lyric-pink" id="lyric-6" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 15</span>
-<span class="lyric-cue-badge" style="background:#e11d48">CHORUS 1 — FULL BAND IN!</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span><span class="inline-chord-pill">Ab/C</span><span class="inline-chord-pill">Bbm</span><span class="inline-chord-pill">Fm</span><span class="inline-chord-pill">Gb</span><span class="inline-chord-pill">Db/F</span><span class="inline-chord-pill">Ebm</span><span class="inline-chord-pill">Ab</span></div>
-<div class="lyric-main">是你帶我找到 另⼀個天堂 / 遠⽐想像中更美</div>
-<div class="lyric-sub">shì nǐ dài wǒ zhǎo dào lìng yī gè tiān táng / yuǎn bǐ xiǎng xiàng zhōng gèng měi</div>
-</div><div class="lyric-line lyric-blue" id="lyric-7" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 17</span>
-<span class="lyric-cue-badge" style="background:#0284c7">CHORUS 1</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span></div>
-<div class="lyric-main">我們懷抱裡的 這⼀個天堂 / 每⼀個夢想 有無限的快樂</div>
-<div class="lyric-sub">wǒ mén huái bào lǐ de zhè yī gè tiān táng měi yī gè mèng xiǎng yǒu wú xiàn de kuài lè</div>
-</div><div class="lyric-line lyric-green" id="lyric-8" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 19</span>
-<span class="lyric-cue-badge" style="background:#e11d48">CHORUS 1 (Part 2) + Pickup Line</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span><span class="inline-chord-pill">Ab/C</span><span class="inline-chord-pill">Bbm</span><span class="inline-chord-pill">Abm7</span><span class="inline-chord-pill">Db</span><span class="inline-chord-pill">Gb</span><span class="inline-chord-pill">Fm</span><span class="inline-chord-pill">Bbm</span><span class="inline-chord-pill">Ebm</span><span class="inline-chord-pill">Ab</span></div>
-<div class="lyric-main">相信你是我的 另一個天堂 / 給的愛多麼純粹 / 因為你而存在 這一個天堂 / 愛是直達的路線 </div>
-<div class="lyric-sub">xiāng xìn nǐ shì wǒ de lìng yī gè tiān táng / gěi de ài duō me chún cuì / yīn wéi nǐ ér cún zài / zhè yī gè tiān táng / ài shì zhí dá de lù xiàn</div>
-</div><div class="lyric-line lyric-blue" id="lyric-9" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 23</span>
-<span class="lyric-cue-badge" style="background:#0284c7">CHORUS 1 SOFT</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span></div>
-<div class="lyric-main">因為你⽽存在 這⼀個天堂 </div>
-<div class="lyric-sub">yīn wéi nǐ ér cún zài / zhè yī gè tiān táng</div>
-</div><div class="lyric-line lyric-pink" id="lyric-10" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 24</span>
-<span class="lyric-cue-badge" style="background:#0284c7">CHORUS 1 SOFT</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span></div>
-<div class="lyric-main">只想陪在你身邊</div>
-<div class="lyric-sub">zhī xiǎng péi zài nǐ shēn biān</div>
-</div><div class="lyric-line lyric-amber" id="lyric-11" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 24.4</span>
-<span class="lyric-cue-badge" style="background:#0d9488">INTERLUDE 1 — Electric Guitar (4 Bars)</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span><span class="inline-chord-pill">Ab/C</span><span class="inline-chord-pill">Bbm</span><span class="inline-chord-pill">Fm</span><span class="inline-chord-pill">Gb</span><span class="inline-chord-pill">Db/F</span><span class="inline-chord-pill">Ebm</span><span class="inline-chord-pill">Ab</span></div>
-<div class="lyric-main">[Electric Guitar Solo Interlude — 4 Bars]</div>
-<div class="lyric-sub">Violin carries melody over full rhythm section</div>
-</div><div class="lyric-line lyric-blue" id="lyric-12" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 28.4</span>
-<span class="lyric-cue-badge" style="background:#7c3aed">VERSE 2 — Groove Continues</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span><span class="inline-chord-pill">Gbm</span><span class="inline-chord-pill">Db</span><span class="inline-chord-pill">Ab/C</span><span class="inline-chord-pill">Bbm</span><span class="inline-chord-pill">Gb</span><span class="inline-chord-pill">Ab</span></div>
-<div class="lyric-main">我等待 下一刻再相遇的精彩 / 每天每天越來越愛 / 邏輯就這麼簡單 ~</div>
-<div class="lyric-sub">wǒ děng dài xià yī kè zài xiāng yù de jīng cǎi / měi tiān měi tiān yuè lái yuè ài / luó jí jiù zhè me jiǎn dān</div>
-</div><div class="lyric-line lyric-pink" id="lyric-13" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 32.4</span>
-<span class="lyric-cue-badge" style="background:#d97706">PRE-CHORUS 2 — Build to Interlude 2</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Gb</span><span class="inline-chord-pill">Ab</span><span class="inline-chord-pill">Db</span><span class="inline-chord-pill">Bb</span><span class="inline-chord-pill">Gb</span><span class="inline-chord-pill">Ebm</span><span class="inline-chord-pill">Ab</span><span class="inline-chord-pill">Gb</span><span class="inline-chord-pill">Db/F</span><span class="inline-chord-pill">B</span></div>
-<div class="lyric-main">生命轉到同一個頻道! 定位我的幸福座標 / 我多渺小 能愛著你才最重要 ~</div>
-<div class="lyric-sub">shēng mìng zhuǎn dào tóng yī gè pín dào / dìng wèi wǒ de xìng fú zuò biāo / wǒ duō miǎo xiǎo / néng ài zhuó nǐ cái zuì zhòng yào</div>
-</div><div class="lyric-line lyric-green" id="lyric-14" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 37</span>
-<span class="lyric-cue-badge" style="background:#0284c7">PRE-CHORUS 2 BUILD</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span></div>
-<div class="lyric-main">想把妳的明天 / 仔细翻阅 </div>
-<div class="lyric-sub">xiǎng bǎ ni de míng tiān / zī xì fān yuè</div>
-</div><div class="lyric-line lyric-pink" id="lyric-15" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 39</span>
-<span class="lyric-cue-badge" style="background:#e11d48">CHORUS 2 — FULL BAND EXPLODES IN!</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span><span class="inline-chord-pill">Ab/C</span><span class="inline-chord-pill">Bbm</span><span class="inline-chord-pill">Fm</span><span class="inline-chord-pill">Gb</span><span class="inline-chord-pill">Db/F</span><span class="inline-chord-pill">Ebm</span><span class="inline-chord-pill">Ab</span><span class="inline-chord-pill">Abm7</span><span class="inline-chord-pill">Db</span></div>
-<div class="lyric-main">是你帶我找到 另一個天堂 / 遠比想像中更美 </div>
-<div class="lyric-sub">shì nǐ dài wǒ zhǎo dào lìng yī gè tiān táng / yuǎn bǐ xiǎng xiàng zhōng gēng měi</div>
-</div><div class="lyric-line lyric-blue" id="lyric-16" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 41</span>
-<span class="lyric-cue-badge" style="background:#0284c7">CHORUS 2</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span></div>
-<div class="lyric-main">我們懷抱裡的 這⼀個天堂 / 每⼀個夢想 有無限的快樂</div>
-<div class="lyric-sub">wǒ mén huái bào lǐ de zhè yī gè tiān táng měi yī gè mèng xiǎng yǒu wú xiàn de kuài lè</div>
-</div><div class="lyric-line lyric-green" id="lyric-17" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 43</span>
-<span class="lyric-cue-badge" style="background:#be123c">CHORUS 2 — DOUBLE FINAL CHORUS CLIMAX!</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span><span class="inline-chord-pill">Ab/C</span><span class="inline-chord-pill">Bbm</span><span class="inline-chord-pill">Fm</span><span class="inline-chord-pill">Gb</span><span class="inline-chord-pill">Db/F</span><span class="inline-chord-pill">Ebm</span><span class="inline-chord-pill">Ab</span><span class="inline-chord-pill">Db</span></div>
-<div class="lyric-main">相信你是我的 另一個天堂 / 給的愛多麼純粹 / 因為你而存在 這一個天堂 / 愛是直達的路線 </div>
-<div class="lyric-sub">xiāng xìn nǐ shì wǒ de lìng yī gè tiān táng / gěi de ài duō me chún cuì / yīn wéi nǐ ér cún zài / zhè yī gè tiān táng / ài shì zhí dá de lù xiàn</div>
-</div><div class="lyric-line lyric-amber" id="lyric-18" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 47.2</span>
-<span class="lyric-cue-badge" style="background:#0891b2">INTERLUDE 2 (8 Bars) -&gt; BAR 51 [Ab] PAUSE!</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span><span class="inline-chord-pill">Ab/C</span><span class="inline-chord-pill">Bbm</span><span class="inline-chord-pill">Fm</span><span class="inline-chord-pill">Gb</span><span class="inline-chord-pill">Db/F</span><span class="inline-chord-pill">Ebm</span><span class="inline-chord-pill">Ab (PAUSE)</span></div>
-<div class="lyric-main">[Instrumental Interlude 2 — Band Stops on Bar 51 Ab Pause!]</div>
-<div class="lyric-sub">Everyone hits Beat 1 of Bar 51 [Ab] and holds silent before Singers pick up!</div>
-</div><div class="lyric-line lyric-pink" id="lyric-19" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 56</span>
-<span class="lyric-cue-badge" style="background:#0284c7">CHORUS 3 </span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span></div>
-<div class="lyric-main">是你帶我找到 另一個天堂 / 遠比想像中更美~</div>
-<div class="lyric-sub">shì nǐ dài wǒ zhǎo dào lìng yī gè tiān táng / yuǎn bǐ xiǎng xiàng zhōng gēng měi</div>
-</div><div class="lyric-line lyric-blue" id="lyric-20" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 58</span>
-<span class="lyric-cue-badge" style="background:#0284c7">CHORUS 3</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span></div>
-<div class="lyric-main">我們懷抱裡的 這⼀個天堂</div>
-<div class="lyric-sub">wǒ mén huái bào lǐ de zhè yī gè tiān táng </div>
-</div><div class="lyric-line lyric-pink" id="lyric-21" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 59</span>
-<span class="lyric-cue-badge" style="background:#0284c7">CHORUS 3 </span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span></div>
-<div class="lyric-main">每⼀個夢想 </div>
-<div class="lyric-sub">měi yī gè mèng xiǎng </div>
-</div><div class="lyric-line lyric-green" id="lyric-22" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 59.3</span>
-<span class="lyric-cue-badge" style="background:#0284c7">CHORUS 3 DUET</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span></div>
-<div class="lyric-main">有無限的快樂</div>
-<div class="lyric-sub">yǒu wú xiàn de kuài lè</div>
-</div><div class="lyric-line lyric-green" id="lyric-23" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 60</span>
-<span class="lyric-cue-badge" style="background:#0284c7">CHORUS 3 DUET</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span></div>
-<div class="lyric-main">相信你是我的 另一個天堂 / 給的愛多麼純粹 / 因為你而存在 這一個天堂 / 愛是直達的路線 </div>
-<div class="lyric-sub">xiāng xìn nǐ shì wǒ de lìng yī gè tiān táng / gěi de ài duō me chún cuì / yīn wéi nǐ ér cún zài / zhè yī gè tiān táng / ài shì zhí dá de lù xiàn</div>
-</div><div class="lyric-line lyric-blue" id="lyric-24" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 64</span>
-<span class="lyric-cue-badge" style="background:#0284c7">ENDING LINE</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span></div>
-<div class="lyric-main">因为你而存在 / 这一个天堂</div>
-<div class="lyric-sub">yīn wéi nǐ ér cún zài / zhè yī gè tiān táng</div>
-</div><div class="lyric-line lyric-pink active" id="lyric-25" draggable="false">
-<div class="lyric-meta">
-<span class="lyric-drag-handle" title="Drag card up or down to reorder">⋮⋮</span>
-<span class="lyric-bar-badge">Bar 65</span>
-<span class="lyric-cue-badge" style="background:#0284c7">ENDING LINE</span>
-</div>
-<div class="lyric-chords-inline"><span class="inline-chord-pill">Db</span></div>
-<div class="lyric-main">我只想陪在你~ PAUSE 身边 (DUET)</div>
-<div class="lyric-sub">wǒ zhī xiǎng péi zài nǐ  PAUSE shēn biān</div>
-</div></div>
+<div class="lyrics-scroll" id="lyricsScroll"></div>
 </section>
 </main>
 
@@ -1639,86 +1232,13 @@ flex-wrap: wrap;
 <button class="btn-neutral" id="closeModalBtn">✕</button>
 </div>
 <div class="modal-tabs">
-<button class="tab-btn" data-tab="tracksTab">1. Instrument Blocks</button>
+<button class="tab-btn active" data-tab="tracksTab">1. Instrument Blocks</button>
 <button class="tab-btn" data-tab="chordsTab">2. Chord Sheet</button>
 <button class="tab-btn" data-tab="lyricsTab">3. Lyrics &amp; Cues</button>
-<button class="tab-btn active" data-tab="sectionsTab">4. Sections &amp; Bars</button>
+<button class="tab-btn" data-tab="sectionsTab">4. Sections &amp; Bars</button>
 <button class="tab-btn" data-tab="jsonTab">5. Advanced JSON</button>
 </div>
-<div class="modal-body" id="modalBody"><div style="display:flex; gap:12px; align-items:center; margin-bottom:8px;">
-<label style="font-weight:800;">Total Song Bars: <input type="number" value="77" style="width:70px; padding:4px;" onchange="draftData.totalBars=parseInt(this.value,10)||77"></label>
-<span style="color:var(--text-muted); font-size:12px;">Sections auto-sort chronologically by Start Bar on Save.</span>
-</div>
-<table class="editor-table">
-<thead><tr><th style="width:80px;">Start Bar</th><th style="width:80px;">End Bar</th><th>Section Name</th><th style="width:70px;">Color</th><th style="width:45px;"></th></tr></thead>
-<tbody><tr>
-<td><input type="number" step="0.25" value="1" onchange="draftData.sections[0].startBar=parseFloat(this.value)||1"></td>
-<td><input type="number" step="0.25" value="4.75" onchange="draftData.sections[0].endBar=parseFloat(this.value)||2"></td>
-<td><input type="text" value="INTRO (Piano &amp; Violin)" onchange="draftData.sections[0].name=this.value"></td>
-<td><input type="color" value="#0284c7" onchange="draftData.sections[0].color=this.value"></td>
-<td><button class="btn-neutral" style="padding:3px 7px;" onclick="draftData.sections.splice(0,1); renderEditorTab();">✕</button></td>
-</tr><tr>
-<td><input type="number" step="0.25" value="4.75" onchange="draftData.sections[1].startBar=parseFloat(this.value)||1"></td>
-<td><input type="number" step="0.25" value="8.75" onchange="draftData.sections[1].endBar=parseFloat(this.value)||2"></td>
-<td><input type="text" value="VERSE 1 (Singers + AG)" onchange="draftData.sections[1].name=this.value"></td>
-<td><input type="color" value="#7c3aed" onchange="draftData.sections[1].color=this.value"></td>
-<td><button class="btn-neutral" style="padding:3px 7px;" onclick="draftData.sections.splice(1,1); renderEditorTab();">✕</button></td>
-</tr><tr>
-<td><input type="number" step="0.25" value="8.75" onchange="draftData.sections[2].startBar=parseFloat(this.value)||1"></td>
-<td><input type="number" step="0.25" value="15" onchange="draftData.sections[2].endBar=parseFloat(this.value)||2"></td>
-<td><input type="text" value="PRE-CHORUS 1 (Bass + Build)" onchange="draftData.sections[2].name=this.value"></td>
-<td><input type="color" value="#d97706" onchange="draftData.sections[2].color=this.value"></td>
-<td><button class="btn-neutral" style="padding:3px 7px;" onclick="draftData.sections.splice(2,1); renderEditorTab();">✕</button></td>
-</tr><tr>
-<td><input type="number" step="0.25" value="15" onchange="draftData.sections[3].startBar=parseFloat(this.value)||1"></td>
-<td><input type="number" step="0.25" value="24.75" onchange="draftData.sections[3].endBar=parseFloat(this.value)||2"></td>
-<td><input type="text" value="CHORUS 1 (FULL BAND)" onchange="draftData.sections[3].name=this.value"></td>
-<td><input type="color" value="#e11d48" onchange="draftData.sections[3].color=this.value"></td>
-<td><button class="btn-neutral" style="padding:3px 7px;" onclick="draftData.sections.splice(3,1); renderEditorTab();">✕</button></td>
-</tr><tr>
-<td><input type="number" step="0.25" value="24.75" onchange="draftData.sections[4].startBar=parseFloat(this.value)||1"></td>
-<td><input type="number" step="0.25" value="28.75" onchange="draftData.sections[4].endBar=parseFloat(this.value)||2"></td>
-<td><input type="text" value="INTERLUDE 1 (EG + Violin) " onchange="draftData.sections[4].name=this.value"></td>
-<td><input type="color" value="#0d9488" onchange="draftData.sections[4].color=this.value"></td>
-<td><button class="btn-neutral" style="padding:3px 7px;" onclick="draftData.sections.splice(4,1); renderEditorTab();">✕</button></td>
-</tr><tr>
-<td><input type="number" step="0.25" value="28.75" onchange="draftData.sections[5].startBar=parseFloat(this.value)||1"></td>
-<td><input type="number" step="0.25" value="32.75" onchange="draftData.sections[5].endBar=parseFloat(this.value)||2"></td>
-<td><input type="text" value="VERSE 2 (Groove)" onchange="draftData.sections[5].name=this.value"></td>
-<td><input type="color" value="#7c3aed" onchange="draftData.sections[5].color=this.value"></td>
-<td><button class="btn-neutral" style="padding:3px 7px;" onclick="draftData.sections.splice(5,1); renderEditorTab();">✕</button></td>
-</tr><tr>
-<td><input type="number" step="0.25" value="32.75" onchange="draftData.sections[6].startBar=parseFloat(this.value)||1"></td>
-<td><input type="number" step="0.25" value="39" onchange="draftData.sections[6].endBar=parseFloat(this.value)||2"></td>
-<td><input type="text" value="PRE-CHORUS 2 (Build)" onchange="draftData.sections[6].name=this.value"></td>
-<td><input type="color" value="#d97706" onchange="draftData.sections[6].color=this.value"></td>
-<td><button class="btn-neutral" style="padding:3px 7px;" onclick="draftData.sections.splice(6,1); renderEditorTab();">✕</button></td>
-</tr><tr>
-<td><input type="number" step="0.25" value="39" onchange="draftData.sections[7].startBar=parseFloat(this.value)||1"></td>
-<td><input type="number" step="0.25" value="47" onchange="draftData.sections[7].endBar=parseFloat(this.value)||2"></td>
-<td><input type="text" value="CHORUS 2 (FULL BAND)" onchange="draftData.sections[7].name=this.value"></td>
-<td><input type="color" value="#0891b2" onchange="draftData.sections[7].color=this.value"></td>
-<td><button class="btn-neutral" style="padding:3px 7px;" onclick="draftData.sections.splice(7,1); renderEditorTab();">✕</button></td>
-</tr><tr>
-<td><input type="number" step="0.25" value="47" onchange="draftData.sections[8].startBar=parseFloat(this.value)||1"></td>
-<td><input type="number" step="0.25" value="56" onchange="draftData.sections[8].endBar=parseFloat(this.value)||2"></td>
-<td><input type="text" value="INTERLUDE 2 (EG + Violin)" onchange="draftData.sections[8].name=this.value"></td>
-<td><input type="color" value="#e11d48" onchange="draftData.sections[8].color=this.value"></td>
-<td><button class="btn-neutral" style="padding:3px 7px;" onclick="draftData.sections.splice(8,1); renderEditorTab();">✕</button></td>
-</tr><tr>
-<td><input type="number" step="0.25" value="56" onchange="draftData.sections[9].startBar=parseFloat(this.value)||1"></td>
-<td><input type="number" step="0.25" value="65.75" onchange="draftData.sections[9].endBar=parseFloat(this.value)||2"></td>
-<td><input type="text" value="CHORUS 3 (FINAL CLIMAX)" onchange="draftData.sections[9].name=this.value"></td>
-<td><input type="color" value="#be123c" onchange="draftData.sections[9].color=this.value"></td>
-<td><button class="btn-neutral" style="padding:3px 7px;" onclick="draftData.sections.splice(9,1); renderEditorTab();">✕</button></td>
-</tr><tr>
-<td><input type="number" step="0.25" value="66" onchange="draftData.sections[10].startBar=parseFloat(this.value)||1"></td>
-<td><input type="number" step="0.25" value="71" onchange="draftData.sections[10].endBar=parseFloat(this.value)||2"></td>
-<td><input type="text" value="ENDING (PAUSE BAR + RITARTANDO)" onchange="draftData.sections[10].name=this.value"></td>
-<td><input type="color" value="#0284c7" onchange="draftData.sections[10].color=this.value"></td>
-<td><button class="btn-neutral" style="padding:3px 7px;" onclick="draftData.sections.splice(10,1); renderEditorTab();">✕</button></td>
-</tr></tbody></table>
-<button class="btn-neutral" style="margin-top:6px;" onclick="const lastEnd = draftData.sections.length ? draftData.sections[draftData.sections.length-1].endBar : 1; draftData.sections.push({name:'NEW SECTION',startBar:lastEnd,endBar:lastEnd+4,color:'#0284c7'}); renderEditorTab();">+ Add Section</button></div>
+<div class="modal-body" id="modalBody"></div>
 <div class="modal-footer">
 <div style="display:flex; gap:6px; flex-wrap:wrap;">
 <button class="btn-neutral" id="restoreDefaultBtn">↺ Restore Recording Default</button>
@@ -1741,194 +1261,235 @@ bpm: 71,
 beatsPerBar: 4,
 totalBars: 77,
 sections: [
-{ name: "INTRO (Piano & Violin)", startBar: 1, endBar: 5, color: "#0284c7" },
-{ name: "VERSE 1 (Male & Female)", startBar: 5, endBar: 13, color: "#7c3aed" },
-{ name: "PRE-CHORUS 1 (Build)", startBar: 13, endBar: 17, color: "#d97706" },
-{ name: "CHORUS 1 (FULL BAND)", startBar: 17, endBar: 27, color: "#e11d48" },
-{ name: "INTERLUDE 1 (Violin Solo)", startBar: 27, endBar: 31, color: "#0d9488" },
-{ name: "VERSE 2", startBar: 31, endBar: 39, color: "#7c3aed" },
-{ name: "PRE-CHORUS 2 (Build)", startBar: 39, endBar: 43, color: "#d97706" },
-{ name: "INTERLUDE 2 + PAUSE", startBar: 43, endBar: 52, color: "#0891b2" },
-{ name: "CHORUS 2A (FULL BAND)", startBar: 52, endBar: 60, color: "#e11d48" },
-{ name: "CHORUS 2B (FINAL CLIMAX)", startBar: 60, endBar: 72, color: "#be123c" },
-{ name: "ENDING (Ritardando)", startBar: 72, endBar: 78, color: "#0284c7" }
+{ name: "INTRO (Piano & Violin)", startBar: 1, endBar: 4.75, color: "#0284c7" },
+{ name: "VERSE 1 (Singers + AG)", startBar: 4.75, endBar: 8.75, color: "#7c3aed" },
+{ name: "PRE-CHORUS 1 (Bass + Build)", startBar: 8.75, endBar: 15, color: "#d97706" },
+{ name: "CHORUS 1 (FULL BAND)", startBar: 15, endBar: 24.75, color: "#e11d48" },
+{ name: "INTERLUDE 1 (EG + Violin) ", startBar: 24.75, endBar: 28.75, color: "#0d9488" },
+{ name: "VERSE 2 (Groove)", startBar: 28.75, endBar: 32.75, color: "#7c3aed" },
+{ name: "PRE-CHORUS 2 (Build)", startBar: 32.75, endBar: 39, color: "#d97706" },
+{ name: "CHORUS 2 (FULL BAND)", startBar: 39, endBar: 47, color: "#0891b2" },
+{ name: "INTERLUDE 2 (EG + Violin)", startBar: 47, endBar: 56, color: "#e11d48" },
+{ name: "CHORUS 3 (FINAL CLIMAX)", startBar: 56, endBar: 65.75, color: "#be123c" },
+{ name: "ENDING (PAUSE BAR + RITARTANDO)", startBar: 66, endBar: 71, color: "#0284c7" }
 ],
 chords: [
 { startBar: 1.0, endBar: 1.5, chord: "Db" }, { startBar: 1.5, endBar: 2.0, chord: "Ab/C" },
 { startBar: 2.0, endBar: 2.5, chord: "Bbm" }, { startBar: 2.5, endBar: 3.0, chord: "Db/Ab" },
 { startBar: 3.0, endBar: 3.5, chord: "Gb" }, { startBar: 3.5, endBar: 4.0, chord: "Db/F" },
 { startBar: 4.0, endBar: 4.5, chord: "Ebm" }, { startBar: 4.5, endBar: 5.0, chord: "Ab" },
-{ startBar: 5.0, endBar: 6.0, chord: "Db" },
-{ startBar: 6.0, endBar: 6.5, chord: "Gbm" }, { startBar: 6.5, endBar: 7.0, chord: "Db" },
-{ startBar: 7.0, endBar: 7.5, chord: "Ab/C" }, { startBar: 7.5, endBar: 8.0, chord: "Bbm" },
-{ startBar: 8.0, endBar: 8.5, chord: "Gb" }, { startBar: 8.5, endBar: 9.0, chord: "Ab" },
-{ startBar: 9.0, endBar: 10.0, chord: "Db" },
-{ startBar: 10.0, endBar: 10.5, chord: "Gbm" }, { startBar: 10.5, endBar: 11.0, chord: "Db" },
-{ startBar: 11.0, endBar: 11.5, chord: "Ab/C" }, { startBar: 11.5, endBar: 12.0, chord: "Bbm" },
-{ startBar: 12.0, endBar: 12.5, chord: "Gb" }, { startBar: 12.5, endBar: 13.0, chord: "Ab" },
-{ startBar: 13.0, endBar: 13.5, chord: "Gb" }, { startBar: 13.5, endBar: 14.0, chord: "Ab" },
-{ startBar: 14.0, endBar: 15.0, chord: "Db" },
-{ startBar: 15.0, endBar: 15.5, chord: "Gb" }, { startBar: 15.5, endBar: 15.75, chord: "Ebm" }, { startBar: 15.75, endBar: 16.0, chord: "Ab" },
-{ startBar: 16.0, endBar: 16.5, chord: "Gb" }, { startBar: 16.5, endBar: 16.75, chord: "Db/F" }, { startBar: 16.75, endBar: 17.0, chord: "B" },
-{ startBar: 17.0, endBar: 17.5, chord: "Db" }, { startBar: 17.5, endBar: 18.0, chord: "Ab/C" },
-{ startBar: 18.0, endBar: 18.5, chord: "Bbm" }, { startBar: 18.5, endBar: 19.0, chord: "Fm" },
-{ startBar: 19.0, endBar: 19.5, chord: "Gb" }, { startBar: 19.5, endBar: 20.0, chord: "Db/F" },
-{ startBar: 20.0, endBar: 20.5, chord: "Ebm" }, { startBar: 20.5, endBar: 21.0, chord: "Ab" },
-{ startBar: 21.0, endBar: 21.5, chord: "Db" }, { startBar: 21.5, endBar: 22.0, chord: "Ab/C" },
-{ startBar: 22.0, endBar: 22.5, chord: "Bbm" }, { startBar: 22.5, endBar: 22.75, chord: "Abm7" }, { startBar: 22.75, endBar: 23.0, chord: "Db" },
+{ startBar: 5.0, endBar: 5.5, chord: "Db" }, { startBar: 5.5, endBar: 6.0, chord: "Gbm" },
+{ startBar: 6.0, endBar: 6.5, chord: "Db" }, { startBar: 6.5, endBar: 7.0, chord: "Ab/C" },
+{ startBar: 7.0, endBar: 7.5, chord: "Bbm" }, { startBar: 7.5, endBar: 8.0, chord: "Gb" },
+{ startBar: 8.0, endBar: 9.0, chord: "Ab" },
+{ startBar: 9.0, endBar: 9.5, chord: "Gb" }, { startBar: 9.5, endBar: 10.0, chord: "Ab" },
+{ startBar: 10.0, endBar: 10.5, chord: "Db" }, { startBar: 10.5, endBar: 11.0, chord: "Db" },
+{ startBar: 11.0, endBar: 11.5, chord: "Gb" }, { startBar: 11.5, endBar: 12.0, chord: "Ebm" },
+{ startBar: 12.0, endBar: 13.0, chord: "Ab" },
+{ startBar: 13.0, endBar: 13.5, chord: "Gb" }, { startBar: 13.5, endBar: 14.0, chord: "Db/F" },
+{ startBar: 14.0, endBar: 15.0, chord: "B" },
+{ startBar: 15.0, endBar: 15.5, chord: "Db" }, { startBar: 15.5, endBar: 16.0, chord: "Ab/C" },
+{ startBar: 16.0, endBar: 16.5, chord: "Bbm" }, { startBar: 16.5, endBar: 17.0, chord: "Fm" },
+{ startBar: 17.0, endBar: 17.5, chord: "Gb" }, { startBar: 17.5, endBar: 18.0, chord: "Db/F" },
+{ startBar: 18.0, endBar: 18.5, chord: "Ebm" }, { startBar: 18.5, endBar: 19.0, chord: "Ab" },
+{ startBar: 19.0, endBar: 19.5, chord: "Db" }, { startBar: 19.5, endBar: 20.0, chord: "Ab/C" },
+{ startBar: 20.0, endBar: 20.5, chord: "Bbm" }, { startBar: 20.5, endBar: 20.75, chord: "Abm/7" }, { startBar: 20.75, endBar: 21.0, chord: "Db" },
+{ startBar: 21.0, endBar: 21.5, chord: "Gb" }, { startBar: 21.5, endBar: 21.75, chord: "Fm" }, { startBar: 21.75, endBar: 22.0, chord: "Bbm" },
+{ startBar: 22.0, endBar: 22.25, chord: "Ebm" }, { startBar: 22.25, endBar: 22.5, chord: "Ab" }, { startBar: 22.5, endBar: 23.0, chord: "Db" },
 { startBar: 23.0, endBar: 23.5, chord: "Gb" }, { startBar: 23.5, endBar: 23.75, chord: "Fm" }, { startBar: 23.75, endBar: 24.0, chord: "Bbm" },
-{ startBar: 24.0, endBar: 24.5, chord: "Ebm" }, { startBar: 24.5, endBar: 24.75, chord: "Ab" }, { startBar: 24.75, endBar: 25.0, chord: "Db" },
-{ startBar: 25.0, endBar: 25.5, chord: "Gb" }, { startBar: 25.5, endBar: 25.75, chord: "Fm" }, { startBar: 25.75, endBar: 26.0, chord: "Bbm" },
-{ startBar: 26.0, endBar: 26.5, chord: "Ebm" }, { startBar: 26.5, endBar: 27.0, chord: "Ab" },
-{ startBar: 27.0, endBar: 27.5, chord: "Db" }, { startBar: 27.5, endBar: 28.0, chord: "Ab/C" },
-{ startBar: 28.0, endBar: 28.5, chord: "Bbm" }, { startBar: 28.5, endBar: 29.0, chord: "Fm" },
-{ startBar: 29.0, endBar: 29.5, chord: "Gb" }, { startBar: 29.5, endBar: 30.0, chord: "Db/F" },
-{ startBar: 30.0, endBar: 30.5, chord: "Ebm" }, { startBar: 30.5, endBar: 31.0, chord: "Ab" },
-{ startBar: 31.0, endBar: 32.0, chord: "Db" },
-{ startBar: 32.0, endBar: 32.5, chord: "Gbm" }, { startBar: 32.5, endBar: 33.0, chord: "Db" },
-{ startBar: 33.0, endBar: 33.5, chord: "Ab/C" }, { startBar: 33.5, endBar: 34.0, chord: "Bbm" },
-{ startBar: 34.0, endBar: 34.5, chord: "Gb" }, { startBar: 34.5, endBar: 35.0, chord: "Ab" },
-{ startBar: 35.0, endBar: 36.0, chord: "Db" },
-{ startBar: 36.0, endBar: 36.5, chord: "Gbm" }, { startBar: 36.5, endBar: 37.0, chord: "Db" },
-{ startBar: 37.0, endBar: 37.5, chord: "Ab/C" }, { startBar: 37.5, endBar: 38.0, chord: "Bbm" },
-{ startBar: 38.0, endBar: 38.5, chord: "Gb" }, { startBar: 38.5, endBar: 39.0, chord: "Ab" },
-{ startBar: 39.0, endBar: 39.5, chord: "Gb" }, { startBar: 39.5, endBar: 40.0, chord: "Ab" },
-{ startBar: 40.0, endBar: 40.5, chord: "Db" }, { startBar: 40.5, endBar: 41.0, chord: "Bb" },
-{ startBar: 41.0, endBar: 41.5, chord: "Gb" }, { startBar: 41.5, endBar: 41.75, chord: "Ebm" }, { startBar: 41.75, endBar: 42.0, chord: "Ab" },
-{ startBar: 42.0, endBar: 42.5, chord: "Gb" }, { startBar: 42.5, endBar: 42.75, chord: "Db/F" }, { startBar: 42.75, endBar: 43.0, chord: "B" },
+{ startBar: 24.0, endBar: 24.25, chord: "Ebm" }, { startBar: 24.25, endBar: 25.0, chord: "Ab" },
+{ startBar: 25.0, endBar: 25.5, chord: "Db" }, { startBar: 25.5, endBar: 26.0, chord: "Ab/C" },
+{ startBar: 26.0, endBar: 26.5, chord: "Bbm" }, { startBar: 26.5, endBar: 27.0, chord: "Fm" },
+{ startBar: 27.0, endBar: 27.5, chord: "Gb" }, { startBar: 27.5, endBar: 28.0, chord: "Db/F" },
+{ startBar: 28.0, endBar: 28.5, chord: "Ebm" }, { startBar: 28.5, endBar: 29.0, chord: "Ab" },
+{ startBar: 29.0, endBar: 29.5, chord: "Db" }, { startBar: 29.5, endBar: 30.0, chord: "Gbm" },
+{ startBar: 30.0, endBar: 30.5, chord: "Db" }, { startBar: 30.5, endBar: 31.0, chord: "Ab/C" },
+{ startBar: 31.0, endBar: 31.5, chord: "Bbm" }, { startBar: 31.5, endBar: 32.0, chord: "Gb" },
+{ startBar: 32.0, endBar: 33.0, chord: "Ab" },
+{ startBar: 33.0, endBar: 33.5, chord: "Gb" }, { startBar: 33.5, endBar: 34.0, chord: "Ab" },
+{ startBar: 34.0, endBar: 34.5, chord: "Db" }, { startBar: 34.5, endBar: 35.0, chord: "Bb" },
+{ startBar: 35.0, endBar: 35.5, chord: "Gb" }, { startBar: 35.5, endBar: 36.0, chord: "Ebm" },
+{ startBar: 36.0, endBar: 37.0, chord: "Ab" },
+{ startBar: 37.0, endBar: 37.5, chord: "Gb" }, { startBar: 37.5, endBar: 38.0, chord: "Db/F" },
+{ startBar: 38.0, endBar: 39.0, chord: "B" },
+{ startBar: 39.0, endBar: 39.5, chord: "Db" }, { startBar: 39.5, endBar: 40.0, chord: "Ab/C" },
+{ startBar: 40.0, endBar: 40.5, chord: "Bbm" }, { startBar: 40.5, endBar: 41.0, chord: "Fm" },
+{ startBar: 41.0, endBar: 41.5, chord: "Gb" }, { startBar: 41.5, endBar: 42.0, chord: "Db/F" },
+{ startBar: 42.0, endBar: 42.5, chord: "Ebm" }, { startBar: 42.5, endBar: 43.0, chord: "Ab" },
 { startBar: 43.0, endBar: 43.5, chord: "Db" }, { startBar: 43.5, endBar: 44.0, chord: "Ab/C" },
-{ startBar: 44.0, endBar: 44.5, chord: "Bbm" }, { startBar: 44.5, endBar: 45.0, chord: "Fm" },
-{ startBar: 45.0, endBar: 45.5, chord: "Gb" }, { startBar: 45.5, endBar: 46.0, chord: "Db/F" },
-{ startBar: 46.0, endBar: 46.5, chord: "Ebm" }, { startBar: 46.5, endBar: 47.0, chord: "Ab" },
+{ startBar: 44.0, endBar: 44.5, chord: "Bbm" }, { startBar: 44.5, endBar: 44.75, chord: "Abm/7" }, { startBar: 44.75, endBar: 45.0, chord: "Db" },
+{ startBar: 45.0, endBar: 45.5, chord: "Gb" }, { startBar: 45.5, endBar: 45.75, chord: "Fm" }, { startBar: 45.75, endBar: 46.0, chord: "Bbm" },
+{ startBar: 46.0, endBar: 46.25, chord: "Ebm" }, { startBar: 46.25, endBar: 46.5, chord: "Ab" }, { startBar: 46.5, endBar: 47.0, chord: "Bbm" },
 { startBar: 47.0, endBar: 47.5, chord: "Db" }, { startBar: 47.5, endBar: 48.0, chord: "Ab/C" },
 { startBar: 48.0, endBar: 48.5, chord: "Bbm" }, { startBar: 48.5, endBar: 49.0, chord: "Fm" },
 { startBar: 49.0, endBar: 49.5, chord: "Gb" }, { startBar: 49.5, endBar: 50.0, chord: "Db/F" },
-{ startBar: 50.0, endBar: 51.0, chord: "Ebm" },
-{ startBar: 51.0, endBar: 52.0, chord: "Ab (PAUSE)", isPause: true },
-{ startBar: 52.0, endBar: 52.5, chord: "Db" }, { startBar: 52.5, endBar: 53.0, chord: "Ab/C" },
-{ startBar: 53.0, endBar: 53.5, chord: "Bbm" }, { startBar: 53.5, endBar: 54.0, chord: "Fm" },
-{ startBar: 54.0, endBar: 54.5, chord: "Gb" }, { startBar: 54.5, endBar: 55.0, chord: "Db/F" },
-{ startBar: 55.0, endBar: 55.5, chord: "Ebm" }, { startBar: 55.5, endBar: 56.0, chord: "Ab" },
+{ startBar: 50.0, endBar: 50.5, chord: "Ebm" }, { startBar: 50.5, endBar: 51.0, chord: "Ab" },
+{ startBar: 51.0, endBar: 51.5, chord: "Db" }, { startBar: 51.5, endBar: 52.0, chord: "Ab/C", isPause: true },
+{ startBar: 52.0, endBar: 52.5, chord: "Bbm" }, { startBar: 52.5, endBar: 53.0, chord: "Fm" },
+{ startBar: 53.0, endBar: 53.5, chord: "Gb" }, { startBar: 53.5, endBar: 54.0, chord: "Db/F" },
+{ startBar: 54.0, endBar: 55.0, chord: "Ebm" },
+{ startBar: 55.0, endBar: 55.25, chord: "Ab" }, { startBar: 55.25, endBar: 56.0, chord: "PAUSE" },
 { startBar: 56.0, endBar: 56.5, chord: "Db" }, { startBar: 56.5, endBar: 57.0, chord: "Ab/C" },
-{ startBar: 57.0, endBar: 57.5, chord: "Bbm" }, { startBar: 57.5, endBar: 57.75, chord: "Abm7" }, { startBar: 57.75, endBar: 58.0, chord: "Db" },
-{ startBar: 58.0, endBar: 59.0, chord: "Gb" },
-{ startBar: 59.0, endBar: 59.5, chord: "Fm" }, { startBar: 59.5, endBar: 60.0, chord: "Bbm" },
+{ startBar: 57.0, endBar: 57.5, chord: "Bbm" }, { startBar: 57.5, endBar: 58.0, chord: "Fm" },
+{ startBar: 58.0, endBar: 58.5, chord: "Gb" }, { startBar: 58.5, endBar: 59.0, chord: "Db/F" },
+{ startBar: 59.0, endBar: 59.5, chord: "Ebm" }, { startBar: 59.5, endBar: 60.0, chord: "Ab" },
 { startBar: 60.0, endBar: 60.5, chord: "Db" }, { startBar: 60.5, endBar: 61.0, chord: "Ab/C" },
-{ startBar: 61.0, endBar: 61.5, chord: "Bbm" }, { startBar: 61.5, endBar: 62.0, chord: "Fm" },
-{ startBar: 62.0, endBar: 62.5, chord: "Gb" }, { startBar: 62.5, endBar: 63.0, chord: "Db/F" },
-{ startBar: 63.0, endBar: 63.5, chord: "Ebm" }, { startBar: 63.5, endBar: 64.0, chord: "Ab" },
-{ startBar: 64.0, endBar: 64.5, chord: "Db" }, { startBar: 64.5, endBar: 65.0, chord: "Ab/C" },
-{ startBar: 65.0, endBar: 65.5, chord: "Bbm" }, { startBar: 65.5, endBar: 65.75, chord: "Abm7" }, { startBar: 65.75, endBar: 66.0, chord: "Db" },
-{ startBar: 66.0, endBar: 66.5, chord: "Gb" }, { startBar: 66.5, endBar: 66.75, chord: "Fm" }, { startBar: 66.75, endBar: 67.0, chord: "Bbm" },
-{ startBar: 67.0, endBar: 67.5, chord: "Ebm" }, { startBar: 67.5, endBar: 67.75, chord: "Ab" }, { startBar: 67.75, endBar: 68.0, chord: "Db" },
-{ startBar: 68.0, endBar: 69.0, chord: "Gb" },
-{ startBar: 69.0, endBar: 69.5, chord: "Fm" }, { startBar: 69.5, endBar: 70.0, chord: "Bbm" },
-{ startBar: 70.0, endBar: 71.0, chord: "Ebm" },
-{ startBar: 71.0, endBar: 72.0, chord: "Ab" },
-{ startBar: 72.0, endBar: 72.5, chord: "Db" }, { startBar: 72.5, endBar: 73.0, chord: "Ab/C" },
-{ startBar: 73.0, endBar: 73.5, chord: "Bbm" }, { startBar: 73.5, endBar: 74.0, chord: "Db/Ab" },
-{ startBar: 74.0, endBar: 74.5, chord: "Gb" }, { startBar: 74.5, endBar: 75.0, chord: "Db/F" },
-{ startBar: 75.0, endBar: 75.5, chord: "Ebm" }, { startBar: 75.5, endBar: 76.0, chord: "Ab" },
-{ startBar: 76.0, endBar: 77.5, chord: "Db (HOLD)" }
+{ startBar: 61.0, endBar: 61.5, chord: "Bbm" }, { startBar: 61.5, endBar: 61.75, chord: "Abm/7" }, { startBar: 61.75, endBar: 62.0, chord: "Db" },
+{ startBar: 62.0, endBar: 62.5, chord: "Gb" }, { startBar: 62.5, endBar: 62.75, chord: "Fm" }, { startBar: 62.75, endBar: 63.0, chord: "Bbm" },
+{ startBar: 63.0, endBar: 63.5, chord: "Ebm" }, { startBar: 63.5, endBar: 63.75, chord: "Ab" }, { startBar: 63.75, endBar: 64.0, chord: "Db" },
+{ startBar: 64.0, endBar: 64.5, chord: "Gb" }, { startBar: 64.5, endBar: 64.75, chord: "Fm" }, { startBar: 64.75, endBar: 65.0, chord: "Bbm" },
+{ startBar: 65.0, endBar: 65.25, chord: "Ebm" }, { startBar: 65.25, endBar: 65.75, chord: "Ab" },
+{ startBar: 66.0, endBar: 66.5, chord: "Db" }, { startBar: 66.5, endBar: 67.0, chord: "Ab/C" },
+{ startBar: 67.0, endBar: 67.5, chord: "Bbm" }, { startBar: 67.5, endBar: 68.0, chord: "Db/Ab" },
+{ startBar: 68.0, endBar: 68.5, chord: "Gb" }, { startBar: 68.5, endBar: 69.0, chord: "Db/F" },
+{ startBar: 69.0, endBar: 69.5, chord: "Ebm" }, { startBar: 69.5, endBar: 70.0, chord: "Ab" },
+{ startBar: 70.0, endBar: 71.0, chord: "Db (HOLD)" },
+{ startBar: 73.75, endBar: 74.0, chord: "Ab" }
 ],
 tracks: [
 {
 name: "Singers",
 color: "#f9a8d4",
 blocks: [
-{ startBar: 4.75, endBar: 13, label: "Verse 1 (Male -> Female)", tag: "SOFT" },
-{ startBar: 13, endBar: 17, label: "Pre-Chorus 1 Duet", tag: "BUILD ↗" },
-{ startBar: 17, endBar: 27, label: "Chorus 1 + Pickup Tag", tag: "FULL" },
-{ startBar: 30.75, endBar: 39, label: "Verse 2 Vocals", tag: "GROOVE" },
-{ startBar: 39, endBar: 43, label: "Pre-Chorus 2 Duet", tag: "BUILD ↗" },
-{ startBar: 51.75, endBar: 60, label: "Chorus 2A (After Ab Pause)", tag: "FULL" },
-{ startBar: 60, endBar: 72.5, label: "Chorus 2B + Ending Duet", tag: "CLIMAX" }
+{ startBar: 4.75, endBar: 8.75, label: "Verse 1 (Male Lead In)", tag: "SOFT" },
+{ startBar: 8.75, endBar: 13, label: "Pre-Chorus 1 (Female -> Duet)", tag: "BUILD ↗" },
+{ startBar: 13, endBar: 15, label: "Duet", tag: "BUILD" },
+{ startBar: 15, endBar: 24.75, label: "Chorus 1 Duet + Pickup Line", tag: "FULL" },
+{ startBar: 24.75, endBar: 28.75, label: "Interlude 1 Vocal Harmony / Ad-Lib", tag: "" },
+{ startBar: 28.75, endBar: 32.75, label: "Verse 2 (Vocals Re-Enter)", tag: "GROOVE" },
+{ startBar: 32.75, endBar: 39, label: "Pre-Chorus 2 (Duet Build)", tag: "BUILD ↗" },
+{ startBar: 39, endBar: 47, label: "Chorus 2 Full Duet Lead", tag: "FULL" },
+{ startBar: 47, endBar: 56, label: "Interlude 2 Duet Harmony", tag: "BUILD ↗" },
+{ startBar: 56, endBar: 65.75, label: "Chorus 3 Full Duet / Chorus Peak ", tag: "CLIMAX" },
+{ startBar: 65.75, endBar: 71, label: "Outro PAUSE -> Ritardando / Ending Line", tag: "RIT." }
 ]
 },
 {
 name: "Violin",
 color: "#7dd3fc",
 blocks: [
-{ startBar: 1, endBar: 5, label: "Intro Lead Melody", tag: "LEAD" },
-{ startBar: 13, endBar: 17, label: "Pre-Chorus Counter-Melody", tag: "BUILD ↗" },
-{ startBar: 17, endBar: 27, label: "Chorus 1 Soaring Harmony", tag: "FULL" },
-{ startBar: 27, endBar: 31, label: "Interlude 1 Solo", tag: "SOLO" },
-{ startBar: 39, endBar: 43, label: "Pre-Chorus 2 High Line", tag: "BUILD ↗" },
-{ startBar: 43, endBar: 51, label: "Interlude 2 Lead -> Cut Bar 51", tag: "STOP 51" },
-{ startBar: 52, endBar: 72, label: "Double Chorus High Lead", tag: "CLIMAX" },
-{ startBar: 72, endBar: 77.5, label: "Ending Melody + Rit.", tag: "RIT." }
+{ startBar: 1, endBar: 4.75, label: "Intro Lead Melody with Piano", tag: "LEAD" },
+{ startBar: 8.75, endBar: 15, label: "Pre-Chorus 1 Counter-Melody", tag: "BUILD ↗" },
+{ startBar: 15, endBar: 24.75, label: "Chorus 1 Soaring Harmony", tag: "FULL" },
+{ startBar: 24.75, endBar: 28.75, label: "Interlude 1 (Call & Response Melody)", tag: "SOLO" },
+{ startBar: 28.75, endBar: 32.75, label: "Interlude 1 Soft Counter-Melody", tag: "SOFT" },
+{ startBar: 32.75, endBar: 39, label: "Pre-Chorus 2 Counter-Melody", tag: "BUILD ↗" },
+{ startBar: 39, endBar: 47, label: "Chorus 2 Soaring Harmony", tag: "FULL" },
+{ startBar: 47, endBar: 56, label: "Interlude 2 (Call & Response Melody)", tag: "SOLO" },
+{ startBar: 56, endBar: 65.75, label: "Chorus 3 High Harmony / Counter-Melody", tag: "CLIMAX" },
+{ startBar: 65.75, endBar: 71, label: "Outro PAUSE -> Ending Melody", tag: "RIT." }
 ]
 },
 {
 name: "Electric Guitar",
 color: "#fdba74",
 blocks: [
-{ startBar: 13, endBar: 17, label: "Pre-Chorus Volume Swells", tag: "BUILD ↗" },
-{ startBar: 17, endBar: 27, label: "Chorus 1 Chords & Fills", tag: "FULL" },
-{ startBar: 35, endBar: 43, label: "Verse 2B & Pre-Chorus 2", tag: "BUILD ↗" },
-{ startBar: 43, endBar: 51.25, label: "Interlude 2 Lead -> Ab Hit", tag: "STOP 51" },
-{ startBar: 52, endBar: 72, label: "Double Chorus Full Drive", tag: "CLIMAX" },
-{ startBar: 72, endBar: 77.5, label: "Ending Clean Arpeggio", tag: "SOFT" }
+{ startBar: 8.75, endBar: 15, label: "Pre-Chorus Volume Swells", tag: "BUILD ↗" },
+{ startBar: 15, endBar: 24.75, label: "Chorus 1 Chords & Fills", tag: "FULL" },
+{ startBar: 24.75, endBar: 28.75, label: "Interlude 1 Lead Solo", tag: "SOLO" },
+{ startBar: 32.75, endBar: 39, label: "Pre-Chorus 2 Build Chords ", tag: "BUILD ↗" },
+{ startBar: 39, endBar: 47, label: "Chorus 2 Power Chords & Fills ", tag: "FULL" },
+{ startBar: 47.25, endBar: 56, label: "Interlude 2 Lead -> PAUSE", tag: "BUILD ↗" },
+{ startBar: 56, endBar: 65.75, label: "Chorus 3 Full Chords & Fills ", tag: "CLIMAX" },
+{ startBar: 65.75, endBar: 71, label: "Outro PAUSE -> Soft Chords / Fade", tag: "RIT." }
 ]
 },
 {
 name: "Acoustic Guitar",
 color: "#fde047",
 blocks: [
-{ startBar: 5, endBar: 17, label: "Verse 1 Fingerpicking", tag: "SOFT" },
-{ startBar: 17, endBar: 31, label: "Chorus 1 & Interlude Strum", tag: "FULL" },
-{ startBar: 31, endBar: 43, label: "Verse 2 & Pre-Chorus Strum", tag: "GROOVE" },
-{ startBar: 43, endBar: 51.25, label: "Interlude 2 Strum -> Stop", tag: "STOP 51" },
-{ startBar: 52, endBar: 77.5, label: "Final Chorus -> Soft Ending", tag: "FULL" }
+{ startBar: 1, endBar: 4.75, label: "Intro Soft Strum", tag: "SOFT" },
+{ startBar: 4.75, endBar: 8.75, label: "Verse 1 Soft Strum & Accomp. ", tag: "SOFT" },
+{ startBar: 8.75, endBar: 15, label: "Pre-Chorus 1 Accomp. + Build ", tag: "" },
+{ startBar: 15, endBar: 24.75, label: "Chorus 1 Steady Strum", tag: "FULL" },
+{ startBar: 24.75, endBar: 28.75, label: "Steady Rhythm Strum", tag: "GROOVE" },
+{ startBar: 28.75, endBar: 32.75, label: "Verse 2 Fingerpicking & Light Strum", tag: "SOFT" },
+{ startBar: 32.75, endBar: 39, label: "Pre-Chorus 2 Rhythm Build", tag: "BUILD ↗" },
+{ startBar: 39, endBar: 47, label: "Chorus 2 Full Rhythm Strum", tag: "FULL" },
+{ startBar: 47, endBar: 56, label: "Interlude 2 Strum -> Stop on PAUSE", tag: "BUILD ↗" },
+{ startBar: 56, endBar: 65.75, label: "Chorus 3 Full Driving Strum", tag: "CLIMAX" },
+{ startBar: 65.75, endBar: 71, label: "Outro PAUSE -> Slow Strum", tag: "RIT." }
 ]
 },
 {
 name: "Piano",
 color: "#86efac",
 blocks: [
-{ startBar: 1, endBar: 17, label: "Intro & Verse 1 Arpeggios", tag: "SOFT" },
-{ startBar: 17, endBar: 31, label: "Chorus 1 Block Chords", tag: "FULL" },
-{ startBar: 31, endBar: 51.25, label: "Verse 2 & Interlude 2 -> Ab", tag: "HOLD 51" },
-{ startBar: 52, endBar: 77.5, label: "Double Chorus & Ending", tag: "RIT." }
+{ startBar: 1, endBar: 4.75, label: "Intro Arpeggio", tag: "SOFT" },
+{ startBar: 4.75, endBar: 8.75, label: "Verse 1 Soft Accomp.", tag: "SOFT" },
+{ startBar: 8.75, endBar: 15, label: "Pre-Chorus 1 Soft Accomp.", tag: "WARM" },
+{ startBar: 15, endBar: 24.75, label: "Chorus 1 Block Chords", tag: "FULL" },
+{ startBar: 24.75, endBar: 28.75, label: "Interlude 1 Chord Fills", tag: "FULL" },
+{ startBar: 28.75, endBar: 32.75, label: "Verse 2 Soft Chords", tag: "SOFT" },
+{ startBar: 32.75, endBar: 39, label: "Pre-Chorus 2 Rising Chords / Arpeggios", tag: "BUILD ↗" },
+{ startBar: 39, endBar: 47, label: "Chorus 2 Full Block Chords", tag: "FULL" },
+{ startBar: 47, endBar: 56, label: "Interlude 2 Chord Swell -> PAUSE", tag: "BUILD ↗" },
+{ startBar: 56, endBar: 65.75, label: "Chorus 3 Full Block Chords / Octaves", tag: "CLIMAX" },
+{ startBar: 65.75, endBar: 71, label: "Outro PAUSE -> Ritardando & Ending Chords ", tag: "RIT." }
 ]
 },
 {
 name: "Bass",
 color: "#c4b5fd",
 blocks: [
-{ startBar: 9, endBar: 17, label: "Verse 1B Warm Whole Notes", tag: "WARM" },
-{ startBar: 17, endBar: 31, label: "Chorus 1 & Interlude Groove", tag: "FULL" },
-{ startBar: 31, endBar: 51.25, label: "Verse 2 & Interlude 2 -> Ab", tag: "STOP 51" },
-{ startBar: 52, endBar: 77.5, label: "Double Chorus & Final Db", tag: "CLIMAX" }
+{ startBar: 13, endBar: 15, label: "Pre-Chorus 1 Warm Whole Notes + BUILD ", tag: "BUILD" },
+{ startBar: 15, endBar: 24.75, label: "Chorus 1 Locked Groove", tag: "FULL" },
+{ startBar: 24.75, endBar: 28.75, label: "Interlude 1 Root-Fifth Groove", tag: "GROOVE" },
+{ startBar: 28.75, endBar: 32.75, label: "Verse 2 Warm Root Notes", tag: "WARM" },
+{ startBar: 32.75, endBar: 39, label: "Pre-Chorus 2 Building Groove", tag: "BUILD ↗" },
+{ startBar: 39, endBar: 47, label: "Chorus 2 Locked Groove", tag: "GROOVE" },
+{ startBar: 47, endBar: 56, label: "Interlude 2 Root Hit -> PAUSE", tag: "SOLO" },
+{ startBar: 56, endBar: 65.75, label: "Chorus 3 Locked Groove", tag: "CLIMAX" },
+{ startBar: 65.75, endBar: 71, label: "Outro PAUSE -> Slow Hold", tag: "RIT." }
 ]
 },
 {
 name: "Drums",
 color: "#fca5a5",
 blocks: [
-{ startBar: 13, endBar: 17, label: "Rimshot & Tom Build", tag: "BUILD ↗" },
-{ startBar: 17, endBar: 27, label: "Chorus 1 Full Groove", tag: "FULL" },
-{ startBar: 31, endBar: 43, label: "Verse 2 Groove -> Build", tag: "GROOVE" },
-{ startBar: 43, endBar: 51.25, label: "Interlude 2 -> Crash & PAUSE", tag: "STOP 51" },
-{ startBar: 52, endBar: 72, label: "Double Chorus Big Beat", tag: "CLIMAX" },
-{ startBar: 72, endBar: 76.5, label: "Cymbal Swells -> Final Hit", tag: "SOFT" }
+{ startBar: 1, endBar: 4.75, label: "Intro Soft Timekeeping /  Cymbal ", tag: "SOFT" },
+{ startBar: 4.75, endBar: 8.75, label: "Verse 1 Soft Cymbal ", tag: "SOFT" },
+{ startBar: 8.75, endBar: 12, label: "Pre-Chorus 1 Soft ", tag: "" },
+{ startBar: 12, endBar: 13, label: "Soft Cymbal & Snare Build ", tag: "BUILD ↗" },
+{ startBar: 13, endBar: 15, label: "Rimshot & Tom Build ", tag: "BUILD ↗" },
+{ startBar: 15, endBar: 24.75, label: "Chorus 1 Full Groove", tag: "FULL" },
+{ startBar: 24.75, endBar: 28.75, label: "Interlude 1 Steady Beat + Fill", tag: "GROOVE" },
+{ startBar: 28.75, endBar: 32.75, label: "Verse 2 Light Groove ", tag: "GROOVE" },
+{ startBar: 32.75, endBar: 39, label: "Pre-Chorus 2 Cymbal & Snare Build", tag: "BUILD ↗" },
+{ startBar: 39, endBar: 47, label: "Chorus 2 Full Beat -> Crash Setup", tag: "FULL" },
+{ startBar: 47, endBar: 56, label: "Interlude 2 -> Crash & PAUSE -> Cue Ch.", tag: "BUILD ↗" },
+{ startBar: 56, endBar: 65.75, label: "Chorus 3 Crash In & Full Groove", tag: "CLIMAX" },
+{ startBar: 65.75, endBar: 71, label: "Outro PAUSE -> Soft Cymbal / Cutoff", tag: "RIT." }
 ]
 }
 ],
 lyrics: [
-{ bar: 1, cardColor: "blue", cue: "INTRO — Piano + Violin", cueColor: "#0284c7", chords: ["Db", "Ab/C", "Bbm", "Db/Ab", "Gb", "Db/F", "Ebm", "Ab"], main: "[Instrumental Intro — 4 Bars]", sub: "Piano + Violin establish 71 BPM in Db Major" },
-{ bar: 4.75, cardColor: "pink", cue: "VERSE 1 — Singers In (Bar 4, Beat 4)", cueColor: "#db2777", chords: ["Db", "Gbm", "Db", "Ab/C", "Bbm", "Gb", "Ab"], main: "你取代 前一秒我生命的空白 / 問題忽然找到答案 不用解釋也明白", sub: "nǐ qǔ dài qián yī miǎo wǒ shēng mìng de kòng bái / wèn tí hū rán zhǎo dào dá àn bù yòng jiě shì yě míng bái" },
-{ bar: 9, cardColor: "purple", cue: "VERSE 1B — Bass Enters Warmly", cueColor: "#7c3aed", chords: ["Db", "Gbm", "Db", "Ab/C", "Bbm", "Gb", "Ab"], main: "你的微笑 是一個暗號 / 我能解讀 那多美好", sub: "nǐ de wēi xiào shì yī gè àn hào / wǒ néng jiě dú nà duō měi hǎo" },
-{ bar: 13, cardColor: "amber", cue: "PRE-CHORUS 1 — Drums & Violin Build", cueColor: "#d97706", chords: ["Gb", "Ab", "Db", "Gb", "Ebm", "Ab", "Gb", "Db/F", "B"], main: "夢想不大 想永遠停在這一秒 / 你為我的世界 重新彩繪", sub: "mèng xiǎng bù dà xiǎng yǒng yuǎn tíng zài zhè yī miǎo / nǐ wèi wǒ de shì jiè chóng xīn cǎi huì" },
-{ bar: 17, cardColor: "green", cue: "CHORUS 1 — FULL BAND IN!", cueColor: "#059669", chords: ["Db", "Ab/C", "Bbm", "Fm", "Gb", "Db/F", "Ebm", "Ab"], main: "是你帶我找到 另一個天堂 / 遠比想像中的更美 / 我們懷抱裡的 這一個天堂 / 每一個夢想 有無限的快樂", sub: "shì nǐ dài wǒ zhǎo dào lìng yī gè tiān táng / yuǎn bǐ xiǎng xiàng zhōng de gèng měi" },
-{ bar: 21, cardColor: "pink", cue: "CHORUS 1 (Part 2) + Pickup Line", cueColor: "#db2777", chords: ["Db", "Ab/C", "Bbm", "Abm7", "Db", "Gb", "Fm", "Bbm", "Ebm", "Ab"], main: "相信你是我的 另一個天堂 / 給的愛多麼純粹 / 因為你而存在 這一個天堂 / 愛是直達的路線 / 只想陪在你身邊", sub: "xiāng xìn nǐ shì wǒ de lìng yī gè tiān táng / gěi de ài duō me chún cuì / zhǐ xiǎng péi zài nǐ shēn biān (pickup)" },
-{ bar: 27, cardColor: "blue", cue: "INTERLUDE 1 — Violin Solo (4 Bars)", cueColor: "#0284c7", chords: ["Db", "Ab/C", "Bbm", "Fm", "Gb", "Db/F", "Ebm", "Ab"], main: "[Violin Solo Interlude — 4 Bars]", sub: "Violin carries melody over full rhythm section" },
-{ bar: 31, cardColor: "purple", cue: "VERSE 2 — Groove Continues", cueColor: "#7c3aed", chords: ["Db", "Gbm", "Db", "Ab/C", "Bbm", "Gb", "Ab"], main: "我等待 下一刻再相遇的精彩 / 每天每天越來越愛 / 邏輯就這麼簡單", sub: "wǒ děng dài xià yī kè zài xiāng yù de jīng cǎi / měi tiān měi tiān yuè lái yuè ài / luó jí jiù zhè me jiǎn dān" },
-{ bar: 39, cardColor: "amber", cue: "PRE-CHORUS 2 — Build to Interlude 2", cueColor: "#d97706", chords: ["Gb", "Ab", "Db", "Bb", "Gb", "Ebm", "Ab", "Gb", "Db/F", "B"], main: "生命轉到同一個頻道 定位我的幸福座標 / 我多渺小 能愛著你才最重要 / 想把妳的明天 仔細翻閱", sub: "shēng mìng zhuǎn dào tóng yī gè pín dào / dìng wèi wǒ de xìng fú zuò biāo" },
-{ bar: 43, cardColor: "blue", cue: "INTERLUDE 2 (8 Bars) -> BAR 51 [Ab] PAUSE!", cueColor: "#0284c7", chords: ["Db", "Ab/C", "Bbm", "Fm", "Gb", "Db/F", "Ebm", "Ab (PAUSE)"], main: "[Instrumental Interlude 2 — Band Stops on Bar 51 Ab Pause!]", sub: "Everyone hits Beat 1 of Bar 51 [Ab] and holds silent before Singers pick up!" },
-{ bar: 52, cardColor: "green", cue: "CHORUS 2A — FULL BAND EXPLODES IN!", cueColor: "#059669", chords: ["Db", "Ab/C", "Bbm", "Fm", "Gb", "Db/F", "Ebm", "Ab", "Abm7", "Db"], main: "是你帶我找到 另一個天堂 / 遠比想像中的更美 / 相信你是我的 另一個天堂 / 給的愛多麼純粹 / 因為你而存在 這一個天堂", sub: "shì nǐ dài wǒ zhǎo dào lìng yī gè tiān táng (First Final Chorus)" },
-{ bar: 60, cardColor: "pink", cue: "CHORUS 2B — DOUBLE FINAL CHORUS CLIMAX!", cueColor: "#db2777", chords: ["Db", "Ab/C", "Bbm", "Fm", "Gb", "Db/F", "Ebm", "Ab", "Db"], main: "是你帶我找到 另一個天堂 / 相信你是我的 另一個天堂 / 愛是直達的路線 / 因為你而存在 這一個天堂 / 我只想陪在你身邊", sub: "wǒ zhǐ xiǎng péi zài nǐ shēn biān (ending line into Bar 72)" },
-{ bar: 72, cardColor: "amber", cue: "ENDING — Violin & Piano Ritardando", cueColor: "#d97706", chords: ["Db", "Ab/C", "Bbm", "Db/Ab", "Gb", "Db/F", "Ebm", "Ab", "Db"], main: "[Ending — 5 Bars, Slow Down on Bar 75–76]", sub: "Watch Lead Violin & Piano for final Db cutoff!" }
+{ bar: 1, cardColor: "amber", cue: "INTRO — Piano + Violin", cueColor: "#0284c7", chords: ["Db", "Ab/C", "Bbm", "Db/Ab", "Gb", "Db/F", "Ebm", "Ab"], main: "[Instrumental Intro — 4 Bars]", sub: "Piano + Violin establish in Db Major" },
+{ bar: 4.75, cardColor: "blue", cue: "VERSE 1 — Singers In (Bar 4, Beat 4)", cueColor: "#7c3aed", chords: ["Db", "Gbm", "Db", "Ab/C", "Bbm", "Gb", "Ab"], main: "你取代 前一秒我生命的空白 / 問題忽然找到答案 不用解釋也明白", sub: "nǐ qǔ dài qián yī miǎo wǒ shēng mìng de kòng bái / wèn tí hū rán zhǎo dào dá àn bù yòng jiě shì yě míng bái" },
+{ bar: 8.75, cardColor: "pink", cue: "VERSE 1B — Bass Enters Warmly", cueColor: "#7c3aed", chords: ["Db", "Gbm", "Db", "Ab/C", "Bbm", "Gb", "Ab"], main: "你的微笑是一個暗號 / 我能解讀 那多美好", sub: "nǐ de wēi xiào shì yī gè àn hào / wǒ néng jiě dú nà duō měi hǎo" },
+{ bar: 10.75, cardColor: "pink", cue: "PRE-CHORUS 1 — Drums & Violin Build", cueColor: "#d97706", chords: ["Gb", "Ab", "Db", "Gb", "Ebm", "Ab", "Gb", "Db/F", "B"], main: "夢想不大 想永遠停在這一秒", sub: "mèng xiǎng bù dà   xiǎng yǒng yuǎn tíng zài zhè yī miǎo" },
+{ bar: 13, cardColor: "blue", cue: "PRE-CHORUS 1", cueColor: "#0284c7", chords: ["Db"], main: "你為我的世界", sub: "nǐ wéi wǒ de shì jiè" },
+{ bar: 13.75, cardColor: "green", cue: "PRE-CHORUS 1", cueColor: "#0284c7", chords: ["Db"], main: "重新彩繪!!!", sub: "zhòng xīn cǎi huì" },
+{ bar: 15, cardColor: "pink", cue: "CHORUS 1 — FULL BAND IN!", cueColor: "#e11d48", chords: ["Db", "Ab/C", "Bbm", "Fm", "Gb", "Db/F", "Ebm", "Ab"], main: "是你帶我找到 另⼀個天堂 / 遠⽐想像中更美", sub: "shì nǐ dài wǒ zhǎo dào lìng yī gè tiān táng / yuǎn bǐ xiǎng xiàng zhōng gèng měi" },
+{ bar: 17, cardColor: "blue", cue: "CHORUS 1", cueColor: "#0284c7", chords: ["Db"], main: "我們懷抱裡的 這⼀個天堂 / 每⼀個夢想 有無限的快樂", sub: "wǒ mén huái bào lǐ de zhè yī gè tiān táng měi yī gè mèng xiǎng yǒu wú xiàn de kuài lè" },
+{ bar: 19, cardColor: "green", cue: "CHORUS 1 (Part 2) + Pickup Line", cueColor: "#e11d48", chords: ["Db", "Ab/C", "Bbm", "Abm7", "Db", "Gb", "Fm", "Bbm", "Ebm", "Ab"], main: "相信你是我的 另一個天堂 / 給的愛多麼純粹 / 因為你而存在 這一個天堂 / 愛是直達的路線 ", sub: "xiāng xìn nǐ shì wǒ de lìng yī gè tiān táng / gěi de ài duō me chún cuì / yīn wéi nǐ ér cún zài / zhè yī gè tiān táng / ài shì zhí dá de lù xiàn" },
+{ bar: 23, cardColor: "blue", cue: "CHORUS 1 SOFT", cueColor: "#0284c7", chords: ["Db"], main: "因為你⽽存在 這⼀個天堂 ", sub: "yīn wéi nǐ ér cún zài / zhè yī gè tiān táng" },
+{ bar: 24, cardColor: "pink", cue: "CHORUS 1 SOFT", cueColor: "#0284c7", chords: ["Db"], main: "只想陪在你身邊", sub: "zhī xiǎng péi zài nǐ shēn biān" },
+{ bar: 24.75, cardColor: "amber", cue: "INTERLUDE 1 — Electric Guitar (4 Bars)", cueColor: "#0d9488", chords: ["Db", "Ab/C", "Bbm", "Fm", "Gb", "Db/F", "Ebm", "Ab"], main: "[Electric Guitar Solo Interlude — 4 Bars]", sub: "Violin carries melody over full rhythm section" },
+{ bar: 28.75, cardColor: "blue", cue: "VERSE 2 — Groove Continues", cueColor: "#7c3aed", chords: ["Db", "Gbm", "Db", "Ab/C", "Bbm", "Gb", "Ab"], main: "我等待 下一刻再相遇的精彩 / 每天每天越來越愛 / 邏輯就這麼簡單 ~", sub: "wǒ děng dài xià yī kè zài xiāng yù de jīng cǎi / měi tiān měi tiān yuè lái yuè ài / luó jí jiù zhè me jiǎn dān" },
+{ bar: 32.75, cardColor: "pink", cue: "PRE-CHORUS 2 — Build to Interlude 2", cueColor: "#d97706", chords: ["Gb", "Ab", "Db", "Bb", "Gb", "Ebm", "Ab", "Gb", "Db/F", "B"], main: "生命轉到同一個頻道! 定位我的幸福座標 / 我多渺小 能愛著你才最重要 ~", sub: "shēng mìng zhuǎn dào tóng yī gè pín dào / dìng wèi wǒ de xìng fú zuò biāo / wǒ duō miǎo xiǎo / néng ài zhuó nǐ cái zuì zhòng yào" },
+{ bar: 37, cardColor: "green", cue: "PRE-CHORUS 2 BUILD", cueColor: "#0284c7", chords: ["Db"], main: "想把妳的明天 / 仔细翻阅 ", sub: "xiǎng bǎ ni de míng tiān / zī xì fān yuè" },
+{ bar: 39, cardColor: "pink", cue: "CHORUS 2 — FULL BAND EXPLODES IN!", cueColor: "#e11d48", chords: ["Db", "Ab/C", "Bbm", "Fm", "Gb", "Db/F", "Ebm", "Ab", "Abm7", "Db"], main: "是你帶我找到 另一個天堂 / 遠比想像中更美 ", sub: "shì nǐ dài wǒ zhǎo dào lìng yī gè tiān táng / yuǎn bǐ xiǎng xiàng zhōng gēng měi" },
+{ bar: 41, cardColor: "blue", cue: "CHORUS 2", cueColor: "#0284c7", chords: ["Db"], main: "我們懷抱裡的 這⼀個天堂 / 每⼀個夢想 有無限的快樂", sub: "wǒ mén huái bào lǐ de zhè yī gè tiān táng měi yī gè mèng xiǎng yǒu wú xiàn de kuài lè" },
+{ bar: 43, cardColor: "green", cue: "CHORUS 2 — DOUBLE FINAL CHORUS CLIMAX!", cueColor: "#be123c", chords: ["Db", "Ab/C", "Bbm", "Fm", "Gb", "Db/F", "Ebm", "Ab", "Db"], main: "相信你是我的 另一個天堂 / 給的愛多麼純粹 / 因為你而存在 這一個天堂 / 愛是直達的路線 ", sub: "xiāng xìn nǐ shì wǒ de lìng yī gè tiān táng / gěi de ài duō me chún cuì / yīn wéi nǐ ér cún zài / zhè yī gè tiān táng / ài shì zhí dá de lù xiàn" },
+{ bar: 47.25, cardColor: "amber", cue: "INTERLUDE 2 (8 Bars) -> BAR 51 [Ab] PAUSE!", cueColor: "#0891b2", chords: ["Db", "Ab/C", "Bbm", "Fm", "Gb", "Db/F", "Ebm", "Ab (PAUSE)"], main: "[Instrumental Interlude 2 — Band Stops on Bar 51 Ab Pause!]", sub: "Everyone hits Beat 1 of Bar 51 [Ab] and holds silent before Singers pick up!" },
+{ bar: 56, cardColor: "pink", cue: "CHORUS 3 ", cueColor: "#0284c7", chords: ["Db"], main: "是你帶我找到 另一個天堂 / 遠比想像中更美~", sub: "shì nǐ dài wǒ zhǎo dào lìng yī gè tiān táng / yuǎn bǐ xiǎng xiàng zhōng gēng měi" },
+{ bar: 58, cardColor: "blue", cue: "CHORUS 3", cueColor: "#0284c7", chords: ["Db"], main: "我們懷抱裡的 這⼀個天堂", sub: "wǒ mén huái bào lǐ de zhè yī gè tiān táng " },
+{ bar: 59, cardColor: "pink", cue: "CHORUS 3 ", cueColor: "#0284c7", chords: ["Db"], main: "每⼀個夢想 ", sub: "měi yī gè mèng xiǎng " },
+{ bar: 59.5, cardColor: "green", cue: "CHORUS 3 DUET", cueColor: "#0284c7", chords: ["Db"], main: "有無限的快樂", sub: "yǒu wú xiàn de kuài lè" },
+{ bar: 60, cardColor: "green", cue: "CHORUS 3 DUET", cueColor: "#0284c7", chords: ["Db"], main: "相信你是我的 另一個天堂 / 給的愛多麼純粹 / 因為你而存在 這一個天堂 / 愛是直達的路線 ", sub: "xiāng xìn nǐ shì wǒ de lìng yī gè tiān táng / gěi de ài duō me chún cuì / yīn wéi nǐ ér cún zài / zhè yī gè tiān táng / ài shì zhí dá de lù xiàn" },
+{ bar: 64, cardColor: "blue", cue: "ENDING LINE", cueColor: "#0284c7", chords: ["Db"], main: "因为你而存在 / 这一个天堂", sub: "yīn wéi nǐ ér cún zài / zhè yī gè tiān táng" },
+{ bar: 65, cardColor: "pink", cue: "ENDING LINE", cueColor: "#0284c7", chords: ["Db"], main: "我只想陪在你~ PAUSE 身边 (DUET)", sub: "wǒ zhī xiǎng péi zài nǐ  PAUSE shēn biān" }
 ]
 };
 
@@ -1967,7 +1528,7 @@ dataObj.lyrics.sort((a, b) => (a.bar || 0) - (b.bar || 0));
 }
 }
 
-let songData = JSON.parse(localStorage.getItem("anotherHeavenCueV3")) || JSON.parse(JSON.stringify(DEFAULT_ANOTHER_HEAVEN));
+let songData = JSON.parse(localStorage.getItem("anotherHeavenCueV4")) || JSON.parse(JSON.stringify(DEFAULT_ANOTHER_HEAVEN));
 sortArrangementData(songData);
 
 let customBarWidth = 112;
@@ -1980,7 +1541,7 @@ let countInEnabled = false;
 let showChords = true;
 let showPinyin = true;
 let hideTimeline = false;
-let dragLocked = false;
+let dragLocked = true;
 let transposeSteps = 0;
 let focusTrack = "ALL";
 let lastTimestamp = null;
@@ -2034,8 +1595,322 @@ const playheadEl = document.getElementById("playhead");
 const lyricsScrollEl = document.getElementById("lyricsScroll");
 const currentSectionBadgeEl = document.getElementById("currentSectionBadge");
 
+/* =========================================================================
+   PEER-TO-PEER HOST / FOLLOWER REAL-TIME SYNC ENGINE (PeerJS)
+   ========================================================================= */
+const syncClusterEl = document.getElementById("syncCluster");
+const syncStatusDotEl = document.getElementById("syncStatusDot");
+const syncStatusTextEl = document.getElementById("syncStatusText");
+const syncRoomCodeEl = document.getElementById("syncRoomCode");
+const startHostBtn = document.getElementById("startHostBtn");
+const joinFollowBtn = document.getElementById("joinFollowBtn");
+const copySyncLinkBtn = document.getElementById("copySyncLinkBtn");
+const stopSyncBtn = document.getElementById("stopSyncBtn");
+const leaveSyncBannerBtn = document.getElementById("leaveSyncBannerBtn");
+
+let syncRole = "NONE"; // "NONE" | "HOST" | "FOLLOWER"
+let peerInstance = null;
+let hostRoomCode = "";
+let followerConnections = []; // Host keeps list of connected DataConnections
+let hostConn = null; // Follower's DataConnection to Host
+let heartbeatTimer = null;
+let scrollBroadcastTimeout = null;
+let ignoreRemoteScrollEvent = false;
+let countInTimerId = null;
+
+function generateRoomCode() {
+const num = Math.floor(1000 + Math.random() * 9000);
+return `AH-${num}`;
+}
+
+function getPeerIdFromCode(code) {
+const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+return `another-heaven-cue-${clean}`;
+}
+
+function updateSyncUI() {
+syncClusterEl.classList.remove("host-active", "follower-active");
+document.body.classList.toggle("is-follower", syncRole === "FOLLOWER");
+
+if (syncRole === "NONE") {
+syncStatusDotEl.className = "sync-status-dot";
+syncStatusTextEl.textContent = "Sync: OFF";
+syncRoomCodeEl.style.display = "none";
+startHostBtn.style.display = "inline-flex";
+joinFollowBtn.style.display = "inline-flex";
+copySyncLinkBtn.style.display = "none";
+stopSyncBtn.style.display = "none";
+} else if (syncRole === "HOST") {
+syncClusterEl.classList.add("host-active");
+const activeCount = followerConnections.filter(c => c.open).length;
+syncStatusDotEl.className = "sync-status-dot online";
+syncStatusTextEl.textContent = `HOST (${activeCount} connected)`;
+syncRoomCodeEl.textContent = hostRoomCode;
+syncRoomCodeEl.style.display = "inline-block";
+startHostBtn.style.display = "none";
+joinFollowBtn.style.display = "none";
+copySyncLinkBtn.style.display = "inline-flex";
+stopSyncBtn.style.display = "inline-flex";
+} else if (syncRole === "FOLLOWER") {
+syncClusterEl.classList.add("follower-active");
+const isOpen = hostConn && hostConn.open;
+syncStatusDotEl.className = "sync-status-dot " + (isOpen ? "online" : "connecting");
+syncStatusTextEl.textContent = isOpen ? "FOLLOWING" : "Connecting...";
+syncRoomCodeEl.textContent = hostRoomCode;
+syncRoomCodeEl.style.display = "inline-block";
+startHostBtn.style.display = "none";
+joinFollowBtn.style.display = "none";
+copySyncLinkBtn.style.display = "none";
+stopSyncBtn.style.display = "inline-flex";
+}
+}
+
+function buildSyncPayload(eventType, extra = {}) {
+const maxLyricScroll = Math.max(1, lyricsScrollEl.scrollHeight - lyricsScrollEl.clientHeight);
+const lyricScrollRatio = Math.min(1, Math.max(0, lyricsScrollEl.scrollTop / maxLyricScroll));
+return {
+type: eventType,
+ts: Date.now(),
+isPlaying,
+isCountingIn,
+currentBarFloat,
+startBookmarkBar,
+loopSectionEnabled,
+countInEnabled,
+bpm: parseFloat(bpmInputEl.value) || 71,
+lyricScrollRatio,
+...extra
+};
+}
+
+function broadcastToFollowers(eventType, extra = {}) {
+if (syncRole !== "HOST" || followerConnections.length === 0) return;
+const payload = buildSyncPayload(eventType, extra);
+followerConnections.forEach(conn => {
+if (conn.open) {
+try { conn.send(payload); } catch (e) {}
+}
+});
+}
+
+function applyRemoteSyncState(msg) {
+if (syncRole !== "FOLLOWER" || !msg) return;
+
+// Update full song arrangement if Host edited & saved
+if (msg.songData) {
+songData = msg.songData;
+sortArrangementData(songData);
+renderAll();
+}
+
+// Sync BPM & settings
+if (typeof msg.bpm === "number" && parseFloat(bpmInputEl.value) !== msg.bpm) {
+bpmInputEl.value = msg.bpm;
+songData.bpm = msg.bpm;
+}
+if (typeof msg.startBookmarkBar === "number") {
+startBookmarkBar = msg.startBookmarkBar;
+setStartBtn.textContent = `📍 Start: Bar ${startBookmarkBar}`;
+}
+if (typeof msg.loopSectionEnabled === "boolean" && loopSectionEnabled !== msg.loopSectionEnabled) {
+loopSectionEnabled = msg.loopSectionEnabled;
+loopBtn.textContent = loopSectionEnabled ? "🔁 Loop: ON" : "🔁 Loop: OFF";
+loopBtn.classList.toggle("active", loopSectionEnabled);
+}
+if (typeof msg.countInEnabled === "boolean" && countInEnabled !== msg.countInEnabled) {
+countInEnabled = msg.countInEnabled;
+countInBtn.textContent = countInEnabled ? "⏱️ Count-In: ON" : "⏱️ Count-In: OFF";
+countInBtn.classList.toggle("active", countInEnabled);
+}
+
+// Handle Count-in overlay
+if (msg.type === "COUNT_IN" && typeof msg.count === "number") {
+isCountingIn = true;
+countinNumEl.textContent = msg.count;
+countinOverlay.classList.add("show");
+return;
+} else if (!msg.isCountingIn) {
+isCountingIn = false;
+countinOverlay.classList.remove("show");
+}
+
+// Handle Play / Pause / Jump / Heartbeat drift correction
+const wasPlaying = isPlaying;
+isPlaying = !!msg.isPlaying;
+
+if (typeof msg.currentBarFloat === "number") {
+const drift = Math.abs(currentBarFloat - msg.currentBarFloat);
+if (!isPlaying || msg.type !== "HEARTBEAT" || drift > 0.08) {
+currentBarFloat = msg.currentBarFloat;
+}
+}
+
+if (isPlaying && !wasPlaying) {
+lastTimestamp = null;
+playBtn.textContent = "❚❚ Pause";
+playBtn.classList.add("playing");
+requestAnimationFrame(tick);
+} else if (!isPlaying && wasPlaying) {
+playBtn.textContent = "▶ Play";
+playBtn.classList.remove("playing");
+beatDotEls.forEach(d => d.classList.remove("active-downbeat", "active-beat"));
+}
+
+updateVisualPosition(msg.type === "JUMP" || msg.type === "RESET" || msg.type === "FULL_SYNC");
+
+// Sync manual vertical scroll of lyrics panel when Host scrolls
+if (typeof msg.lyricScrollRatio === "number" && (msg.type === "SCROLL" || msg.type === "FULL_SYNC")) {
+const maxLyricScroll = Math.max(0, lyricsScrollEl.scrollHeight - lyricsScrollEl.clientHeight);
+ignoreRemoteScrollEvent = true;
+lyricsScrollEl.scrollTop = msg.lyricScrollRatio * maxLyricScroll;
+setTimeout(() => { ignoreRemoteScrollEvent = false; }, 120);
+}
+}
+
+function startHostSession() {
+if (typeof Peer === "undefined") {
+alert("PeerJS library is still loading or blocked by offline mode. Check your internet connection and try again.");
+return;
+}
+stopSyncSession();
+hostRoomCode = generateRoomCode();
+syncRole = "HOST";
+updateSyncUI();
+
+peerInstance = new Peer(getPeerIdFromCode(hostRoomCode), { debug: 1 });
+
+peerInstance.on("open", () => {
+updateSyncUI();
+// Update URL hash so sharing the URL automatically includes the room code
+window.history.replaceState(null, "", `#sync=${hostRoomCode}`);
+});
+
+peerInstance.on("connection", conn => {
+followerConnections.push(conn);
+conn.on("open", () => {
+updateSyncUI();
+// Send complete song data + current playback state to newly joined bandmate
+conn.send(buildSyncPayload("FULL_SYNC", { songData }));
+});
+conn.on("close", () => {
+followerConnections = followerConnections.filter(c => c !== conn);
+updateSyncUI();
+});
+conn.on("error", () => {
+followerConnections = followerConnections.filter(c => c !== conn);
+updateSyncUI();
+});
+});
+
+peerInstance.on("error", err => {
+alert("Host Sync notice: " + err.message);
+stopSyncSession();
+});
+
+// Periodic heartbeat every 1.2s during playback so late joiners or drifting phones stay locked
+heartbeatTimer = setInterval(() => {
+if (syncRole === "HOST" && isPlaying) {
+broadcastToFollowers("HEARTBEAT");
+}
+}, 1200);
+}
+
+function startFollowerSession(inputCode) {
+if (typeof Peer === "undefined") {
+alert("PeerJS library is still loading or blocked by offline mode. Check your internet connection.");
+return;
+}
+const code = (inputCode || prompt("Enter the Host Room Code (e.g., AH-1234):"))?.trim().toUpperCase();
+if (!code) return;
+
+stopSyncSession();
+hostRoomCode = code.startsWith("AH-") ? code : `AH-${code}`;
+syncRole = "FOLLOWER";
+updateSyncUI();
+
+peerInstance = new Peer({ debug: 1 });
+
+peerInstance.on("open", () => {
+hostConn = peerInstance.connect(getPeerIdFromCode(hostRoomCode), { reliable: true });
+
+hostConn.on("open", () => {
+updateSyncUI();
+});
+
+hostConn.on("data", data => {
+applyRemoteSyncState(data);
+});
+
+hostConn.on("close", () => {
+alert("Disconnected from Host session.");
+stopSyncSession();
+});
+
+hostConn.on("error", err => {
+alert("Connection error: " + err.message);
+stopSyncSession();
+});
+});
+
+peerInstance.on("error", err => {
+alert("Could not connect to room " + hostRoomCode + ": " + err.message);
+stopSyncSession();
+});
+}
+
+function stopSyncSession() {
+if (heartbeatTimer) {
+clearInterval(heartbeatTimer);
+heartbeatTimer = null;
+}
+followerConnections.forEach(c => { try { c.close(); } catch (e) {} });
+followerConnections = [];
+if (hostConn) {
+try { hostConn.close(); } catch (e) {}
+hostConn = null;
+}
+if (peerInstance) {
+try { peerInstance.destroy(); } catch (e) {}
+peerInstance = null;
+}
+syncRole = "NONE";
+hostRoomCode = "";
+if (window.location.hash.startsWith("#sync=")) {
+window.history.replaceState(null, "", window.location.pathname + window.location.search);
+}
+updateSyncUI();
+}
+
+startHostBtn.onclick = startHostSession;
+joinFollowBtn.onclick = () => startFollowerSession();
+stopSyncBtn.onclick = stopSyncSession;
+leaveSyncBannerBtn.onclick = stopSyncSession;
+
+copySyncLinkBtn.onclick = async () => {
+const shareUrl = `${window.location.origin}${window.location.pathname}#sync=${hostRoomCode}`;
+try {
+await navigator.clipboard.writeText(shareUrl);
+const orig = copySyncLinkBtn.textContent;
+copySyncLinkBtn.textContent = "✅ Copied!";
+setTimeout(() => { copySyncLinkBtn.textContent = orig; }, 1800);
+} catch (e) {
+prompt("Copy and send this link to your bandmates:", shareUrl);
+}
+};
+
+// Broadcast manual lyric panel scrolling when Host scrolls
+lyricsScrollEl.addEventListener("scroll", () => {
+if (syncRole !== "HOST" || ignoreRemoteScrollEvent) return;
+if (scrollBroadcastTimeout) clearTimeout(scrollBroadcastTimeout);
+scrollBroadcastTimeout = setTimeout(() => {
+broadcastToFollowers("SCROLL");
+}, 60);
+}, { passive: true });
+
+/* ========================================================================= */
+
 function saveToStorage() {
-localStorage.setItem("anotherHeavenCueV3", JSON.stringify(songData));
+localStorage.setItem("anotherHeavenCueV4", JSON.stringify(songData));
 }
 
 function formatBarBeat(barFloat) {
@@ -2044,7 +1919,6 @@ const beat = Math.round((barFloat - whole) * 4) + 1;
 return beat === 1 ? `${whole}` : `${whole}.${beat}`;
 }
 
-// Timeline Block Drag & Resize Engine (Snaps to 0.25 bar = 1 beat)
 let activeDrag = null;
 
 function initBlockDrag(e, el, itemObj, mode) {
@@ -2123,6 +1997,7 @@ if (wasMoved) {
 sortArrangementData(songData);
 saveToStorage();
 renderAll();
+broadcastToFollowers("FULL_SYNC", { songData });
 } else {
 jumpToBar(item.startBar);
 }
@@ -2133,7 +2008,6 @@ window.addEventListener("mouseup", handleDragEnd);
 window.addEventListener("touchmove", handleDragMove, { passive: true });
 window.addEventListener("touchend", handleDragEnd);
 
-// Lyric Cards Drag-and-Drop Reordering Engine
 let draggedLyricIdx = null;
 
 function reorderLyricCards(fromIdx, toIdx) {
@@ -2146,6 +2020,7 @@ item.bar = barSlots[idx];
 });
 saveToStorage();
 renderAll();
+broadcastToFollowers("FULL_SYNC", { songData });
 }
 
 function renderAll() {
@@ -2202,7 +2077,6 @@ tick.onclick = () => jumpToBar(b);
 barsRulerEl.appendChild(tick);
 }
 
-// Draggable & Resizable Chords Row
 chordsRowEl.innerHTML = "";
 (songData.chords || []).forEach(ch => {
 const left = (ch.startBar - 1) * barW + 1;
@@ -2233,13 +2107,13 @@ if (updated !== null && updated.trim() !== "") {
 ch.chord = updated.trim();
 saveToStorage();
 renderAll();
+broadcastToFollowers("FULL_SYNC", { songData });
 }
 });
 
 chordsRowEl.appendChild(box);
 });
 
-// Draggable & Resizable 7 Instrument Rows
 tracksContainerEl.innerHTML = "";
 songData.tracks.forEach(track => {
 const isDim = focusTrack !== "ALL" && focusTrack !== track.name;
@@ -2275,6 +2149,7 @@ if (updatedLabel !== null && updatedLabel.trim() !== "") {
 blk.label = updatedLabel.trim();
 saveToStorage();
 renderAll();
+broadcastToFollowers("FULL_SYNC", { songData });
 }
 });
 
@@ -2283,7 +2158,6 @@ row.appendChild(box);
 tracksContainerEl.appendChild(row);
 });
 
-// Bottom Synced Lyrics with 5 Practice Colors + Drag & Drop Reordering
 lyricsScrollEl.innerHTML = "";
 songData.lyrics.forEach((line, idx) => {
 const colorClass = "lyric-" + (line.cardColor || LYRIC_COLOR_PALETTE[idx % LYRIC_COLOR_PALETTE.length]);
@@ -2359,6 +2233,7 @@ updateVisualPosition(false);
 function jumpToBar(barNum) {
 currentBarFloat = Math.max(1, Math.min(songData.totalBars + 0.99, barNum));
 updateVisualPosition(true);
+broadcastToFollowers("JUMP");
 }
 
 function updateVisualPosition(forceScroll) {
@@ -2440,7 +2315,9 @@ if (activeLyricIndex >= 0) {
 const activeEl = document.getElementById(`lyric-${activeLyricIndex}`);
 if (activeEl) {
 activeEl.classList.add("active");
+ignoreRemoteScrollEvent = true;
 activeEl.scrollIntoView({ behavior: "auto", block: "center" });
+setTimeout(() => { ignoreRemoteScrollEvent = false; }, 100);
 }
 }
 }
@@ -2462,6 +2339,7 @@ const prevSec = songData.sections.find(s => prevBarFloat >= s.startBar && prevBa
 if (prevSec && currentBarFloat >= prevSec.endBar) {
 currentBarFloat = prevSec.startBar;
 updateVisualPosition(true);
+broadcastToFollowers("JUMP");
 requestAnimationFrame(tick);
 return;
 }
@@ -2473,6 +2351,7 @@ currentBarFloat = startBookmarkBar;
 playBtn.textContent = "▶ Play";
 playBtn.classList.remove("playing");
 updateVisualPosition(true);
+broadcastToFollowers("RESET");
 return;
 }
 
@@ -2486,6 +2365,7 @@ isPlaying = true;
 lastTimestamp = null;
 playBtn.textContent = "❚❚ Pause";
 playBtn.classList.add("playing");
+broadcastToFollowers("PLAY");
 requestAnimationFrame(tick);
 return;
 }
@@ -2496,19 +2376,23 @@ const beatMs = (60 / bpm) * 1000;
 let count = 1;
 countinNumEl.textContent = count;
 countinOverlay.classList.add("show");
+broadcastToFollowers("COUNT_IN", { count });
 
-const timer = setInterval(() => {
+countInTimerId = setInterval(() => {
 count++;
 if (count <= 4) {
 countinNumEl.textContent = count;
+broadcastToFollowers("COUNT_IN", { count });
 } else {
-clearInterval(timer);
+clearInterval(countInTimerId);
+countInTimerId = null;
 countinOverlay.classList.remove("show");
 isCountingIn = false;
 isPlaying = true;
 lastTimestamp = null;
 playBtn.textContent = "❚❚ Pause";
 playBtn.classList.add("playing");
+broadcastToFollowers("PLAY");
 requestAnimationFrame(tick);
 }
 }, beatMs);
@@ -2523,10 +2407,15 @@ isPlaying = false;
 playBtn.textContent = "▶ Play";
 playBtn.classList.remove("playing");
 beatDotEls.forEach(d => d.classList.remove("active-downbeat", "active-beat"));
+broadcastToFollowers("PAUSE");
 }
 };
 
 resetBtn.onclick = () => {
+if (countInTimerId) {
+clearInterval(countInTimerId);
+countInTimerId = null;
+}
 isPlaying = false;
 isCountingIn = false;
 countinOverlay.classList.remove("show");
@@ -2535,23 +2424,27 @@ playBtn.textContent = "▶ Play";
 playBtn.classList.remove("playing");
 beatDotEls.forEach(d => d.classList.remove("active-downbeat", "active-beat"));
 updateVisualPosition(true);
+broadcastToFollowers("RESET");
 };
 
 setStartBtn.onclick = () => {
 startBookmarkBar = Math.floor(currentBarFloat);
 setStartBtn.textContent = `📍 Start: Bar ${startBookmarkBar}`;
+broadcastToFollowers("STATE");
 };
 
 loopBtn.onclick = () => {
 loopSectionEnabled = !loopSectionEnabled;
 loopBtn.textContent = loopSectionEnabled ? "🔁 Loop: ON" : "🔁 Loop: OFF";
 loopBtn.classList.toggle("active", loopSectionEnabled);
+broadcastToFollowers("STATE");
 };
 
 countInBtn.onclick = () => {
 countInEnabled = !countInEnabled;
 countInBtn.textContent = countInEnabled ? "⏱️ Count-In: ON" : "⏱️ Count-In: OFF";
 countInBtn.classList.toggle("active", countInEnabled);
+broadcastToFollowers("STATE");
 };
 
 focusTrackSelect.onchange = () => {
@@ -2625,6 +2518,7 @@ if (calcBpm >= 40 && calcBpm <= 200) {
 bpmInputEl.value = calcBpm;
 songData.bpm = calcBpm;
 saveToStorage();
+broadcastToFollowers("STATE");
 }
 }
 };
@@ -2666,11 +2560,13 @@ wakeLock = null;
 bpmInputEl.onchange = () => {
 songData.bpm = parseFloat(bpmInputEl.value) || 71;
 saveToStorage();
+broadcastToFollowers("STATE");
 };
 
 songTitleEl.onchange = () => {
 songData.title = songTitleEl.value;
 saveToStorage();
+broadcastToFollowers("FULL_SYNC", { songData });
 };
 
 const editorModal = document.getElementById("editorModal");
@@ -2844,9 +2740,21 @@ songData = draftData;
 saveToStorage();
 editorModal.classList.remove("open");
 renderAll();
+broadcastToFollowers("FULL_SYNC", { songData });
 };
 
 renderAll();
+
+// Auto-join as Follower if opened via Host's shared #sync=AH-XXXX link
+window.addEventListener("load", () => {
+const hash = window.location.hash || "";
+if (hash.startsWith("#sync=")) {
+const codeFromUrl = decodeURIComponent(hash.replace("#sync=", "")).trim();
+if (codeFromUrl) {
+setTimeout(() => startFollowerSession(codeFromUrl), 400);
+}
+}
+});
 </script>
 
 </body></html>
